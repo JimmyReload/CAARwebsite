@@ -131,6 +131,10 @@ export function HuntCard({ hunt, pending, onToggle }) {
 
 const EMPTY = { list: [], mineCount: 0, updatedAt: 0, total: 0 }
 
+export function markAllHuntNotificationsRead() {
+  return api('/notifications/read', { method: 'POST', body: {} })
+}
+
 export function normalizeHuntsResponse(d) {
   return {
     list: d.list || [],
@@ -277,7 +281,7 @@ export default function HuntsView({ user, onNotifRead }) {
 
   const markAllRead = async () => {
     try {
-      await api('/notifications/read', { method: 'POST' })
+      await markAllHuntNotificationsRead()
       setNotifs((old) => old.map((n) => ({ ...n, read_at: n.read_at || 'read' })))
       setNotifUnread(0)
       if (onNotifRead) onNotifRead()

@@ -271,6 +271,18 @@ test('赛事请求：旧响应不覆盖新数据，也不跨账号写入', async
   assert.equal(hunts.readHuntsCache(202), null)
 })
 
+test('赛事页全部已读发送空 JSON 对象，明确满足带 Cookie 写请求的 Content-Type 约定', async () => {
+  reset()
+  const request = huntsView.markAllHuntNotificationsRead()
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].url, '/api/notifications/read')
+  assert.equal(calls[0].init.method, 'POST')
+  assert.equal(calls[0].init.headers['content-type'], 'application/json')
+  assert.equal(calls[0].init.body, '{}')
+  calls[0].ok({ ok: true })
+  assert.deepEqual(await request, { ok: true })
+})
+
 test('客户端消息列表有上限（轮询拼接不会无界增长）', async () => {
   const view = await server.ssrLoadModule('/src/views/MemberView.jsx')
   const many = Array.from({ length: 500 }, (_, i) => ({ id: i + 1 }))

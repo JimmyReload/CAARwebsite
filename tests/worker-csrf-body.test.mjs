@@ -326,6 +326,23 @@ test('conversation/read 拒绝无效游标和非对方消息 ID', async () => {
   assert.equal(Number(row.staff_last_read_id), 0)
 })
 
+test('赛事 notifications/read 接受同源 JSON 空对象并只标记当前用户全部已读', async () => {
+  const env = makeEnv({ fullSchema: true })
+  await seedUser(env)
+  await env.DB.prepare("INSERT INTO users (id, username, password, nickname, role, banned, session_version) VALUES (2, 'bob', 'deadbeef:deadbeef', 'bob', 'user', 0, 0)").run()
+  await env.DB.prepare("INSERT INTO hunt_notifications (user_id, hunt_id, actor_id, actor_name) VALUES (1, 'h1', 2, 'bob'), (2, 'h2', 1, 'alice')").run()
+
+  const marked = await call(env, req('notifications/read', {
+    headers: { cookie: 'caar_session=' + TOKEN, origin: BASE, 'content-type': 'application/json' },
+    body: {}
+  }))
+  assert.equal(marked.status, 200)
+  assert.deepEqual(marked.json, { ok: true })
+  const rows = (await env.DB.prepare('SELECT user_id, read_at FROM hunt_notifications ORDER BY user_id').all()).results
+  assert.ok(rows[0].read_at, '当前用户的通知应被标为已读')
+  assert.equal(rows[1].read_at, null, '不能修改其他用户的通知')
+})
+
 test('inbox/read 要求同源 Origin + JSON，非法游标返回 400', async () => {
   const env = makeEnv({ fullSchema: true })
   await seedUser(env)
