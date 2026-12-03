@@ -104,6 +104,23 @@ test('HuntCard：缩略图主体放大裁切，且仅无图时显示标题占位
   assert.match(noThumbMarkup, /Let&#x27;s Try Puzzle Hunt/)
 })
 
+test('HuntCard：已完赛成员 +1 展开按钮只显示前四名并提供辅助标签', () => {
+  const completedBy = ['队友甲', '队友乙', '队友丙', '队友丁', '队友戊'].map((name) => ({ name }))
+  const hunt = {
+    id: 'completed-hunt', title: 'Completed Hunt', url: 'https://example.test/hunt',
+    thumb: '', status: 'ended', interested: [], tags: [], completedBy,
+    mine: false, missing: false, type: 'regular', rating: 0, lang: 'en', external: false,
+    startAt: '2026-11-01', endAt: '2026-11-02',
+  }
+  const markup = renderToStaticMarkup(React.createElement(huntsView.HuntCard, {
+    hunt, pending: false, onToggle() {},
+  }))
+  assert.match(markup, /队友甲[\s\S]*队友丁/)
+  assert.doesNotMatch(markup, /hunt-person--finished">队友戊/)
+  assert.match(markup, /class="hunt-person hunt-person--more hunt-completed__toggle"[^>]*aria-expanded="false"[^>]*aria-label="展开其余 1 位完赛成员"/)
+  assert.match(markup, />\+1<\/button>/)
+})
+
 function reset() {
   calls.length = 0
   store.clear()

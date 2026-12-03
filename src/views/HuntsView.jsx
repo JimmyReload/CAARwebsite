@@ -44,12 +44,14 @@ function fallbackClass(title) {
 
 export function HuntCard({ hunt, pending, onToggle }) {
   const [thumbFailed, setThumbFailed] = useState(false)
+  const [completedExpanded, setCompletedExpanded] = useState(false)
   const status = STATUS_TONE[hunt.status] || ''
   const statusLabel = status ? t('hunts.status.' + status) : t('hunts.longTerm')
   const shown = hunt.interested.slice(0, 5)
   const rest = hunt.interested.length - shown.length
-  const completedNames = Array.isArray(hunt.completedBy) ? hunt.completedBy.slice(0, 4) : []
-  const completedNamesText = completedNames.map((person) => person.name).filter(Boolean).join('、')
+  const allCompletedNames = Array.isArray(hunt.completedBy) ? hunt.completedBy : []
+  const completedNames = completedExpanded ? allCompletedNames : allCompletedNames.slice(0, 4)
+  const completedNamesText = allCompletedNames.map((person) => person.name).filter(Boolean).join('、')
 
   return (
     <article id={'hunt-' + hunt.id} className={'hunt' + (hunt.mine ? ' hunt--mine' : '') + (hunt.missing ? ' hunt--missing' : '')}>
@@ -107,10 +109,18 @@ export function HuntCard({ hunt, pending, onToggle }) {
                 {person.name}
               </span>
             ))}
-            {hunt.completedBy.length > completedNames.length && (
-              <span className="hunt-person hunt-person--more">
-                {t('hunts.more', { n: hunt.completedBy.length - completedNames.length })}
-              </span>
+            {allCompletedNames.length > 4 && (
+              <button
+                type="button"
+                className="hunt-person hunt-person--more hunt-completed__toggle"
+                aria-expanded={completedExpanded}
+                aria-label={completedExpanded
+                  ? t('hunts.completedCollapse')
+                  : t('hunts.completedExpand', { n: allCompletedNames.length - 4 })}
+                onClick={() => setCompletedExpanded((expanded) => !expanded)}
+              >
+                {completedExpanded ? t('hunts.completedCollapse') : t('hunts.more', { n: allCompletedNames.length - 4 })}
+              </button>
             )}
           </p>
         )}

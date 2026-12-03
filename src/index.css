@@ -716,6 +716,9 @@ section[id] { scroll-margin-top: 96px; }
 .hunt-people__label { font-family: var(--mono); font-size: 10px; font-weight: 900; color: #555; }
 .hunt-completed { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .hunt-completed__label { font-family: var(--mono); font-size: 10px; font-weight: 900; color: #285c36; }
+.hunt-completed__toggle { cursor: pointer; font: inherit; font-family: var(--mono); font-size: 10.5px; font-weight: 700; line-height: inherit; color: #000; text-align: center; -webkit-appearance: none; appearance: none; border-radius: 0; }
+.hunt-completed__toggle:hover { background: var(--yellow); }
+.hunt-completed__toggle:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .hunt-completions-pending { font-family: var(--mono); font-size: 10px; color: #555; }
 .hunt-nobody { font-family: var(--mono); font-size: 10.5px; font-weight: 700; color: #555; }
 .hunt-toggle {

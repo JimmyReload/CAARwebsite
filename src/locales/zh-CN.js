@@ -383,6 +383,8 @@ export default {
     interestedLabel: '想参加',
     completedLabel: '已完赛',
     completedBy: '已完赛成员：{names}',
+    completedExpand: '展开其余 {n} 位完赛成员',
+    completedCollapse: '收起',
     completionPending: '正在读取公开完赛标记…',
     more: '+{n}',
     me: '我',
