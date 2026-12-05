@@ -1800,7 +1800,7 @@ const app = {
       const feedMs = Date.now() - started;
       const [marks, completionData] = await Promise.all([
         loadInterests(env),
-        getHuntCompletionData(env, ctx).catch(() => ({ byHunt: Object.create(null), source: 'unavailable' }))
+        getHuntCompletionData(env, ctx, Date.now(), user.id).catch(() => ({ byHunt: Object.create(null), source: 'unavailable' }))
       ]);
       const seen = new Set();
       const list = feed.items.map((h) => {
@@ -1860,7 +1860,7 @@ const app = {
 
     // 赛事卡片完赛标记快照；前端仅在 source=pending 时短暂轮询。
     if (path === 'hunts/completions' && method === 'GET') {
-      const completions = await getHuntCompletionData(env, ctx).catch(() => ({ byHunt: Object.create(null), source: 'unavailable' }));
+      const completions = await getHuntCompletionData(env, ctx, Date.now(), user.id).catch(() => ({ byHunt: Object.create(null), source: 'unavailable' }));
       const response = json(completions);
       response.headers.set('cache-control', 'no-store');
       return response;

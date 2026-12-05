@@ -294,8 +294,9 @@ export async function removeHuntCompletionUser(env, userId = null) {
   }
 }
 
-function publicMap(payload, users, now, legacyFetchedAt) {
+function publicMap(payload, users, now, legacyFetchedAt, viewerId = null) {
   const activeNames = new Map(users.map((u) => [String(u.id), safeName(u.name)]))
+  const viewerKey = viewerId === null || viewerId === undefined ? '' : String(viewerId)
   const fetchedAtByUser = isRecord(payload.userHuntFetchedAt) ? payload.userHuntFetchedAt : Object.create(null)
   const fallbackFetchedAt = timestamp(payload.fetchedAt) ?? timestamp(legacyFetchedAt)
   const byHunt = Object.create(null)
@@ -315,14 +316,19 @@ function publicMap(payload, users, now, legacyFetchedAt) {
       if (!seen) { seen = new Set(); seenByHunt.set(key, seen) }
       if (seen.has(userId)) continue
       seen.add(userId)
-      if (list.length < MAX_BADGES_PER_HUNT) list.push({ name })
+      // 只告诉前端「这条完赛记录是不是当前登录者」，不下发任何站内 id
+      const badge = { name }
+      if (viewerKey !== '') badge.me = userId === viewerKey
+      if (list.length < MAX_BADGES_PER_HUNT) list.push(badge)
+      // 徽章有上限时，自己的那条不能被挤掉：挤掉末尾一位陌生人即可
+      else if (badge.me === true && !list.some((b) => b.me === true)) list[MAX_BADGES_PER_HUNT - 1] = badge
     }
   }
   return byHunt
 }
 
 /** Serve a bounded stale cache while one request holds the cross-isolate refresh lease. */
-export async function getHuntCompletionData(env, ctx, now = Date.now()) {
+export async function getHuntCompletionData(env, ctx, now = Date.now(), viewerId = null) {
   let users
   try {
     users = (await env.DB.prepare(
@@ -375,7 +381,7 @@ export async function getHuntCompletionData(env, ctx, now = Date.now()) {
     } catch { /* missing migration or transient D1 failure: keep serving stale/empty */ }
   }
   return {
-    byHunt: usable ? publicMap(payload, users, now, row && row.fetched_at) : Object.create(null),
+    byHunt: usable ? publicMap(payload, users, now, row && row.fetched_at, viewerId) : Object.create(null),
     // Pending only means an actual refresh is in flight or can be acquired now.
     // A provider retry backoff is not polled by the client; next page entry retries it.
     pending: refreshInProgress || (!fresh && !retryDeferred),

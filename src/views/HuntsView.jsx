@@ -52,9 +52,11 @@ export function HuntCard({ hunt, pending, onToggle }) {
   const allCompletedNames = Array.isArray(hunt.completedBy) ? hunt.completedBy : []
   const completedNames = completedExpanded ? allCompletedNames : allCompletedNames.slice(0, 4)
   const completedNamesText = allCompletedNames.map((person) => person.name).filter(Boolean).join('、')
+  // 完赛名单里出现自己：整卡换绿色底，和「我想参加」的黄底区分开
+  const selfFinished = allCompletedNames.some((p) => p && p.me === true)
 
   return (
-    <article id={'hunt-' + hunt.id} className={'hunt' + (hunt.mine ? ' hunt--mine' : '') + (hunt.missing ? ' hunt--missing' : '')}>
+    <article id={'hunt-' + hunt.id} className={'hunt' + (hunt.mine ? ' hunt--mine' : '') + (selfFinished ? ' hunt--done' : '') + (hunt.missing ? ' hunt--missing' : '')}>
       <a className="hunt-thumb" href={hunt.url} target="_blank" rel="noreferrer" tabIndex={-1} aria-hidden="true">
         {(!hunt.thumb || thumbFailed) && (
           <span className="hunt-thumb-fallback">

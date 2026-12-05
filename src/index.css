@@ -19,6 +19,7 @@
   --yellow: #ffde59;
   --red: #ff5757;
   --blue: #0000ff;
+  --green: #2fbf57;
   --grey: #f1f1f1;
   --card: #ffffff;
   --line: #000000;
@@ -655,11 +656,14 @@ section[id] { scroll-margin-top: 96px; }
 .hunt:hover { transform: translate(-3px, -3px); box-shadow: var(--hard); }
 .hunt--mine { box-shadow: 6px 6px 0 var(--red); }
 .hunt--mine:hover { box-shadow: 9px 9px 0 var(--red); }
+/* 自己已完赛：绿色底（放在 --mine 之后，两种状态同时存在时绿色优先） */
+.hunt--done { box-shadow: 6px 6px 0 var(--green); }
+.hunt--done:hover { box-shadow: 9px 9px 0 var(--green); }
 .hunt--missing { background: repeating-linear-gradient(45deg, #fff, #fff 10px, #f6f6f6 10px, #f6f6f6 20px); }
 
 .hunt-thumb {
   position: relative; display: block; aspect-ratio: 16 / 9;
-  border-bottom: 3px solid #000; background: var(--yellow); overflow: hidden;
+  border-bottom: 3px solid #000; background: #fff; overflow: hidden;
 }
 .hunt-thumb img {
   position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover;
@@ -689,6 +693,7 @@ section[id] { scroll-margin-top: 96px; }
 
 .hunt-body { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 11px 12px 12px; }
 .hunt--mine .hunt-body { background: var(--yellow); }
+.hunt--done .hunt-body { background: #c9f0d2; }
 .hunt-meta { display: flex; gap: 4px; flex-wrap: wrap; font-family: var(--mono); font-size: 10px; font-weight: 700; }
 .hunt-meta span { border: 2px solid #000; padding: 0 5px; background: #fff; }
 .hunt-title {
@@ -795,6 +800,7 @@ section[id] { scroll-margin-top: 96px; }
 @media (hover: none) {
   .hunt:hover { transform: none; box-shadow: var(--hard-sm); }
   .hunt--mine:hover { box-shadow: 6px 6px 0 var(--red); }
+  .hunt--done:hover { box-shadow: 6px 6px 0 var(--green); }
   .hunt-toggle:hover:not(:disabled) { background: #fff; color: #000; transform: none; box-shadow: 3px 3px 0 #000; }
   .hunt-toggle.on:hover:not(:disabled) { background: #000; color: var(--yellow); }
 }

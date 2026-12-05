@@ -129,7 +129,7 @@ test('hunts API exposes only completed display labels, not local IDs or profile 
   const res = await worker.fetch(new Request('https://caar.test/api/hunts', { headers: { cookie: 'caar_session=' + TOKEN } }), env, ctx)
   assert.equal(res.status, 200)
   const body = await res.json()
-  assert.deepEqual(body.list.find((h) => h.id === 'hunt-1').completedBy, [{ name: '完赛队友' }])
+  assert.deepEqual(body.list.find((h) => h.id === 'hunt-1').completedBy, [{ name: '完赛队友', me: true }])
   assert.equal(JSON.stringify(body).includes('profile-7'), false)
   assert.equal(JSON.stringify(body).includes('"userId"'), false)
 })
@@ -139,8 +139,29 @@ test('completions polling endpoint returns a no-store snapshot without identity 
   assert.equal(res.status, 200)
   assert.equal(res.headers.get('cache-control'), 'no-store')
   const body = await res.json()
-  assert.deepEqual(body.byHunt['id:hunt-1'], [{ name: '完赛队友' }])
+  assert.deepEqual(body.byHunt['id:hunt-1'], [{ name: '完赛队友', me: true }])
   assert.equal(JSON.stringify(body).includes('profile-7'), false)
+})
+
+test('完赛徽章超出上限时仍标出当前用户自己', async () => {
+  const freshEnv = makeEnv({ fullSchema: true })
+  const now = Date.now()
+  const ids = Array.from({ length: HUNT_COMPLETION_LIMITS.maxBadgesPerHunt + 1 }, (_, i) => i + 1)
+  await freshEnv.DB.prepare(
+    `INSERT INTO users (id, username, password, nickname, role, banned, session_version, puzzlecat_id)
+     VALUES ${ids.map(() => '(?, ?, ?, ?, ?, ?, ?, ?)').join(', ')}`
+  ).bind(...ids.flatMap((id) => [id, 'u' + id, 'deadbeef:deadbeef', '', 'user', 0, 0, 'profile-' + id])).run()
+  const userHunts = Object.fromEntries(ids.map((id) => [String(id), ['id:crowded']]))
+  const userHuntFetchedAt = Object.fromEntries(ids.map((id) => [String(id), now]))
+  await freshEnv.DB.prepare('INSERT INTO hunt_completion_cache (id, payload, fetched_at, refresh_until, retry_after) VALUES (1, ?, ?, 0, 0)')
+    .bind(JSON.stringify({ fetchedAt: now, syncedUserIds: ids, syncedAllUsers: true, failedUserIds: [], userHunts, userHuntFetchedAt }), now).run()
+
+  const viewer = ids[ids.length - 1]
+  const out = await getHuntCompletionData(freshEnv, { waitUntil() {} }, now, viewer)
+  const badges = out.byHunt['id:crowded']
+  assert.equal(badges.length, HUNT_COMPLETION_LIMITS.maxBadgesPerHunt)
+  assert.deepEqual(badges.find((b) => b.me === true), { name: 'u' + viewer, me: true })
+  assert.equal(badges.filter((b) => b.me === true).length, 1)
 })
 
 test('stale completion cache without a refresh lease schedules background refresh', async () => {
