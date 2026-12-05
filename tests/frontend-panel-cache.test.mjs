@@ -7,7 +7,7 @@
 //   · A 的数据不会写进 B 的缓存（内存 + sessionStorage）；
 //   · 登出/换号推进 epoch 后旧响应一律作废；
 //   · 退出登录失败时不得清本地身份（不假装已登出）；
-//   · 身份未确认（/me 失败）时受保护页面不渲染缓存的私信内容。
+//   · 身份未确认（/me 失败）时沿用本地快照渲染，拦截页已移除，后台静默重试。
 //
 // 只替换 fetch 与 sessionStorage，模块本身走真实实现（src/panelCache.js / src/huntsCache.js，
 // 由 Vite SSR 加载，与审计时的探针方式一致）。
@@ -411,7 +411,7 @@ test('visibilitychange 身份复核：先隐藏旧身份，再只在 /me 确认�
   assert.deepEqual(events, [['hide', 'A']], '请求期间必须先屏蔽旧身份内容')
   assert.equal(verified, false)
   assert.equal(ready, true, 'visibility refresh 不改动初始加载 ready 状态，避免加载 UI 竞态')
-  assert.equal(app.gate({ ready, verified, user, children: 'private A' }).type.name, 'IdentityUnverified', '旧用户的保护页面必须在确认期间卸载')
+  assert.equal(app.gate({ ready, user, children: 'private A' }), 'private A', '未确认期间沿用旧身份继续渲染，不再整页拦截')
   assert.equal(identity, 'A', '尚未确认时不能把快照身份当成新确认身份')
   resolveRequest({ user: { id: 'B' }, notifUnread: 9 })
   assert.deepEqual(await pending, { id: 'B' })
@@ -493,36 +493,29 @@ test('HuntsView：成功加载 pending 快照会启用轮询，不触发未声�
   assert.deepEqual(cancelled, [12])
 })
 
-test('F-03：/me 未确认时受保护页面渲染重试界面，不把缓存的私信内容交给 children', async () => {
+test('/me 未确认时沿用本地快照渲染，不再出现「身份尚未确认」拦截页', async () => {
   const React = (await import('react')).default
   const app = await server.ssrLoadModule('/src/App.jsx')
   const secret = React.createElement('div', null, 'A-private-message')
-  const base = { ready: true, user: { id: 101, username: 'alice' }, refresh: () => {} }
+  const base = { ready: true, user: { id: 101, username: 'alice' } }
 
-  const unverified = app.gate({ ...base, verified: false, authError: '请求超时', children: secret })
-  assert.equal(unverified.type.name, 'IdentityUnverified')
-  assert.equal(unverified.props.children, undefined, '未确认时不能把受保护内容渲染出去')
+  const unverified = app.gate({ ...base, children: secret })
+  assert.equal(unverified, secret, '未确认时直接沿用快照身份渲染，不拦截')
 
-  const pending = app.gate({ ...base, ready: false, verified: false, authError: '', children: secret })
+  const pending = app.gate({ ...base, ready: false, children: secret })
   assert.equal(pending.type.name, 'IdentityPending')
 
-  const verified = app.gate({ ...base, verified: true, authError: '', children: secret })
-  assert.equal(verified, secret, '确认之后正常渲染页面')
-
-  const loggedOut = app.gate({ ...base, user: null, verified: true, authError: '', children: secret })
+  const loggedOut = app.gate({ ...base, user: null, children: secret })
   assert.notEqual(loggedOut, secret)
   assert.equal(loggedOut.type.name, 'Navigate')
 
-  // key={user.id}：受保护组件只在身份确认后才构造，且一定带账号 key（账号切换=卸载重建）
+  // key={user.id}：渲染函数仍按账号挂载，账号切换即卸载重建
   let rendered = 0
   const renderer = (user) => {
     rendered += 1
     return React.createElement('div', { key: user.id }, user.username)
   }
-  const blocked = app.gate({ ...base, verified: false, authError: '请求超时', render: renderer })
-  assert.equal(blocked.type.name, 'IdentityUnverified')
-  assert.equal(rendered, 0, '未确认时不能执行页面渲染函数')
-  const built = app.gate({ ...base, verified: true, authError: '', render: renderer })
-  assert.equal(rendered, 1)
+  const built = app.gate({ ...base, render: renderer })
+  assert.equal(rendered, 1, '未确认时也执行页面渲染函数')
   assert.equal(built.key, String(base.user.id), '页面实例必须按账号 id 加 key')
 })

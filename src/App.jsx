@@ -33,8 +33,8 @@ export function createAuthGate() {
   }
 }
 
-/* 复用同一条身份确认路径做显式 refresh 与 visibilitychange：刷新一开始就隐藏
-   受保护内容，只有 /me 成功确认后才采纳新身份并重新显示。 */
+/* 复用同一条身份确认路径做显式 refresh 与 visibilitychange：刷新期间沿用当前身份渲染，
+   只有 /me 成功后才采纳新身份并同步未读数。 */
 export function createAuthRefresher({ authGate, request, adopt, invalidate = () => {}, markUnverified, setVerified, setNotifUnread, setAuthError }) {
   return () => {
     const snap = authGate.bump()
@@ -70,9 +70,8 @@ export function bindVisibilityRefresh(documentRef, refresh) {
 }
 
 /* 用户态
-   · 先用上次的登录态快照渲染外壳，但 verified 保持 false：私信/管理这类敏感内容
-     必须等 /me 确认身份后才渲染（审计 F-03）。
-   · /me 网络失败或服务端错误 → 身份未确认：保留快照供外壳使用，隐藏敏感内容并提供重试；
+   · 先用上次的登录态快照渲染外壳，/me 成功后再校正身份与未读数。
+   · /me 网络失败或服务端错误：不再整页拦截，继续按本地快照渲染，后台退避重试；
      只有正常的 200 {user:null} 才算「未登录」，此时清掉缓存身份与数据。
    · 身份一变就同步给缓存层（syncPanelAuth/syncHuntsAuth），旧在途请求随之作废。 */
 function useUser() {
@@ -129,6 +128,25 @@ function useUser() {
   })(), [adopt])
 
   useEffect(() => { refresh().finally(() => setReady(true)) }, [refresh])
+
+  /* /me 失败不再拦页面：继续用上次确认的身份渲染，后台按 5s → 15s → 30s → 60s 退避重试。
+     成功（verified=true，含正常未登录）或卸载时停止；重试期间不改变 ready，避免闪加载页。 */
+  useEffect(() => {
+    if (!ready || verified) return
+    let cancelled = false
+    let timer = 0
+    let attempt = 0
+    const schedule = () => {
+      const delay = [5000, 15000, 30000, 60000][Math.min(attempt, 3)]
+      timer = setTimeout(() => {
+        if (cancelled) return
+        attempt += 1
+        Promise.resolve(refresh()).catch(() => null).finally(() => { if (!cancelled) schedule() })
+      }, delay)
+    }
+    schedule()
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [ready, verified, refresh])
   // 所有改用户态的地方（登录、改昵称、退出）都同步写快照
   const setUser = (u) => adopt(u, true)
   return { user, setUser, notifUnread, setNotifUnread, ready, verified, authError, refresh, refreshOnVisible }
@@ -471,37 +489,11 @@ function IdentityPending() {
   )
 }
 
-/* /me 网络失败 / 服务端错误：身份未确认。
-   旧快照还在，但这不等于「已登录」——不渲染私信、管理数据，只给重试。
-   文案直接写在这里：src/locales 不在本次修复允许改动的范围内。 */
-function IdentityUnverified({ error, onRetry }) {
-  const [retrying, setRetrying] = useState(false)
-  const retry = () => {
-    setRetrying(true)
-    Promise.resolve(onRetry()).finally(() => setRetrying(false))
-  }
-  return (
-    <div className="panel-page">
-      <div className="panel-head">
-        <p className="auth-kicker">{t('site.name')}</p>
-        <h1 className="panel-title">身份尚未确认</h1>
-      </div>
-      <p className="auth-msg" role="alert">{error || t('api.failed')}</p>
-      <p className="acct-note">当前登录状态还没得到服务器确认，为免在共享设备上显示他人数据，私信与管理内容暂时隐藏。</p>
-      <div className="btn-row">
-        <button type="button" className="mini-btn" onClick={retry} disabled={retrying}>
-          {retrying ? t('common.loading') : '重试'}
-        </button>
-      </div>
-    </div>
-  )
-}
-
-/* 受保护页面统一入口：未就绪 → 加载中；未确认 → 隐藏 + 重试；未登录 → 去登录。
-   render(user) 只在身份确认后才执行，所以页面组件可以直接写 key={user.id}：账号一换就卸载旧实例，不会用上一个账号的组件 state 渲染任何一帧。导出是为了让回归测试能断言「未确认时不渲染受保护内容」。 */
-export function gate({ ready, verified, user, authError, refresh, children, render }) {
+/* 受保护页面统一入口：未就绪 → 加载中；没有本地身份 → 去登录。
+   /me 失败时不再整页拦截：沿用浏览器里上一次确认过的身份继续渲染，后台静默重试。
+   render(user) 仍按账号 key 挂载，账号一换就卸载旧实例。导出是为了让回归测试能断言行为。 */
+export function gate({ ready, user, children, render }) {
   if (!ready) return <IdentityPending />
-  if (!verified) return <IdentityUnverified error={authError} onRetry={refresh} />
   if (!user) return <Navigate to="/login" replace />
   return render ? render(user) : children
 }
@@ -579,7 +571,7 @@ function Shell({ user, setUser, ready, notifUnread }) {
 }
 
 export default function App() {
-  const { user, setUser, notifUnread, setNotifUnread, ready, verified, authError, refresh, refreshOnVisible } = useUser()
+  const { user, setUser, notifUnread, setNotifUnread, ready, verified, refresh, refreshOnVisible } = useUser()
   // OAuth 回跳：后端已经种好会话 Cookie，这里把用户态补上并清掉查询串
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -595,7 +587,7 @@ export default function App() {
     }
   }, [])
   // 登录且身份确认后，才在后台预取赛事列表与面板数据：点开「赛事总览 / 成员面板 / 管理后台」时直接出内容。
-  // 身份未确认（verified=false）时既不预取也不渲染敏感缓存：无身份请求不能绑定到某个账号。
+  // 身份未确认（verified=false）时暂不发预取；页面本身仍按本地快照渲染，等后台重试成功再补预取。
   useEffect(() => {
     if (!ready) return
     if (!verified) return
@@ -629,11 +621,11 @@ export default function App() {
           {/* key={user.id}：账号一换就强制卸载旧实例、用新实例重新初始化。
                只靠组件内的 useEffect 重置的话，切换后的首个 render 仍会短暂沿用
                A 的 state 渲染一帧；key 让这条窗口在渲染阶段就消失。 */}
-          <Route path="/hunts" element={gate({ ready, verified, user, authError, refresh, render: (user) => <HuntsView key={user.id} user={user} onNotifRead={() => setNotifUnread(0)} /> })} />
-          <Route path="/member" element={gate({ ready, verified, user, authError, refresh, render: (user) => <MemberView key={user.id} user={user} /> })} />
-          <Route path="/member/news" element={gate({ ready, verified, user, authError, refresh, render: (user) => <MemberNewsView key={user.id} /> })} />
-          <Route path="/admin" element={!ready ? <IdentityPending /> : !verified ? <IdentityUnverified error={authError} onRetry={refresh} /> : !isStaff(user) ? <Navigate to="/login" replace /> : <AdminView key={user.id} user={user} />} />
-          <Route path="/account" element={gate({ ready, verified, user, authError, refresh, render: (user) => <AccountView key={user.id} user={user} setUser={setUser} /> })} />
+          <Route path="/hunts" element={gate({ ready, user, render: (user) => <HuntsView key={user.id} user={user} onNotifRead={() => setNotifUnread(0)} /> })} />
+          <Route path="/member" element={gate({ ready, user, render: (user) => <MemberView key={user.id} user={user} /> })} />
+          <Route path="/member/news" element={gate({ ready, user, render: (user) => <MemberNewsView key={user.id} /> })} />
+          <Route path="/admin" element={!ready ? <IdentityPending /> : !isStaff(user) ? <Navigate to="/login" replace /> : <AdminView key={user.id} user={user} />} />
+          <Route path="/account" element={gate({ ready, user, render: (user) => <AccountView key={user.id} user={user} setUser={setUser} /> })} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </HashRouter>
