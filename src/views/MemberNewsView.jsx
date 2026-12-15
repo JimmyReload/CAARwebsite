@@ -113,7 +113,7 @@ export default function MemberNewsView() {
                   {cover.url ? t('news.coverReplace') : t('news.coverChoose')}
                 </button>
                 {cover.url && <button type="button" className="mini-btn" disabled={coverBusy || busy} onClick={() => setCover({ key: '', url: '' })}>{t('news.coverRemove')}</button>}
-                <input ref={coverInput} className="news-cover-input" type="file" accept="image/png,image/jpeg,image/webp" onChange={pickCover} />
+                <input ref={coverInput} aria-label={cover.url ? t('news.coverReplace') : t('news.coverChoose')} className="news-cover-input" type="file" accept="image/png,image/jpeg,image/webp" onChange={pickCover} />
               </div>
             </div>
             <RichTextEditor

@@ -130,7 +130,12 @@ button { border: 0; background: transparent; color: inherit; }
 .hunt-toggle:hover:not(:disabled) img { transform:rotate(0) scale(1.06); }
 .hunt-toggle:active img { transform:scale(.94); }
 .clear-seal { width:min(36%,76px); margin-right:9px; transform:rotate(11deg); }
-.hunt-completed__toggle { min-width:44px; min-height:40px; font:inherit; }
+.folio .hunt-completed .hunt-person {
+  min-height:24px;
+  padding:0 5px;
+  font:700 12px/24px var(--mono);
+}
+.folio .hunt-completed__toggle { min-width:28px; }
 .folio .hunt-completed__toggle:hover { background:var(--ink-blue); color:white; }
 .hunt-people__label { font: 900 13px var(--serif); }
 .folio .hunt-badge--upcoming { background:var(--ink-blue); color:white; }
