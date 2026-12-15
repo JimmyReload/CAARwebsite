@@ -1,9 +1,11 @@
+import { FolioHead, FolioFoot } from './Folio'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api'
 import { t } from '../i18n'
 import { readHuntsCache, writeHuntsCache, fetchHunts, currentHuntsEpoch } from '../huntsCache'
 import { startCompletionPolling as startCompletionPollingImpl } from '../completionPolling'
+
 // 赛事时间展示：上游是 UTC，统一按东八区墙钟显示（服务端已换算，这里再兜一层旧快照）
 import { fmtHuntDay as fmtDay } from '../huntTime'
 
@@ -32,19 +34,10 @@ function timeAgo(s) {
 
 const STATUS_TONE = { running: 'running', ended: 'ended', upcoming: 'upcoming' }
 
-// 无封面时用全名占位：按视觉宽度（CJK 记 2）选字号，避免长标题撑破卡片
-function fallbackClass(title) {
-  let w = 0
-  for (const ch of String(title || '')) w += ch.charCodeAt(0) > 255 ? 2 : 1
-  if (w <= 12) return ' is-xl'
-  if (w <= 20) return ' is-lg'
-  if (w <= 34) return ' is-md'
-  return ' is-sm'
-}
-
 export function HuntCard({ hunt, pending, onToggle }) {
   const [thumbFailed, setThumbFailed] = useState(false)
   const [completedExpanded, setCompletedExpanded] = useState(false)
+  const hasThumb = hunt.thumb && !thumbFailed
   const status = STATUS_TONE[hunt.status] || ''
   const statusLabel = status ? t('hunts.status.' + status) : t('hunts.longTerm')
   const shown = hunt.interested.slice(0, 5)
@@ -52,28 +45,20 @@ export function HuntCard({ hunt, pending, onToggle }) {
   const allCompletedNames = Array.isArray(hunt.completedBy) ? hunt.completedBy : []
   const completedNames = completedExpanded ? allCompletedNames : allCompletedNames.slice(0, 4)
   const completedNamesText = allCompletedNames.map((person) => person.name).filter(Boolean).join('、')
-  // 完赛名单里出现自己：整卡换绿色底，和「我想参加」的黄底区分开
+  // 完赛名单里出现自己：整卡换绿底并盖通关印，和「我想参加」的黄底区分开
   const selfFinished = allCompletedNames.some((p) => p && p.me === true)
 
   return (
     <article id={'hunt-' + hunt.id} className={'hunt' + (hunt.mine ? ' hunt--mine' : '') + (selfFinished ? ' hunt--done' : '') + (hunt.missing ? ' hunt--missing' : '')}>
-      <a className="hunt-thumb" href={hunt.url} target="_blank" rel="noreferrer" tabIndex={-1} aria-hidden="true">
-        {(!hunt.thumb || thumbFailed) && (
-          <span className="hunt-thumb-fallback">
-            <span className={'hunt-fallback-text' + fallbackClass(hunt.title)}>{hunt.title || '?'}</span>
-          </span>
-        )}
-        {hunt.thumb && !thumbFailed && (
-          <img
-            src={hunt.thumb}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            onError={() => setThumbFailed(true)}
-          />
+      <header className={hasThumb ? 'hunt-cover' : 'hunt-thumb-fallback'}>
+        {hasThumb && (
+          <a className="hunt-thumb" href={hunt.url} target="_blank" rel="noreferrer" tabIndex={-1} aria-hidden="true">
+            <img src={hunt.thumb} alt="" loading="lazy" decoding="async" onError={() => setThumbFailed(true)} />
+          </a>
         )}
         <span className={'hunt-badge' + (status ? ' hunt-badge--' + status : '')}>{statusLabel}</span>
-      </a>
+        {!hasThumb && <span className="ornament" aria-hidden="true" />}
+      </header>
 
       <div className="hunt-body">
         <div className="hunt-meta">
@@ -127,15 +112,21 @@ export function HuntCard({ hunt, pending, onToggle }) {
           </p>
         )}
 
+        <div className="hunt-seals">
         <button
           type="button"
+          title={hunt.mine ? t('hunts.marked') : t('hunts.mark')}
+          aria-busy={pending}
           className={'hunt-toggle' + (hunt.mine ? ' on' : '')}
           aria-pressed={hunt.mine}
           disabled={pending}
           onClick={() => onToggle(hunt)}
         >
-          {pending ? t('hunts.marking') : hunt.mine ? t('hunts.marked') : t('hunts.mark')}
+          {!pending && <img alt="" src={hunt.mine ? '/images/stamp-marked.webp' : '/images/stamp-join.webp'} />}
+          <span>{pending ? t('hunts.marking') : hunt.mine ? t('hunts.marked') : t('hunts.mark')}</span>
         </button>
+        {selfFinished && <img className="clear-seal" src="/images/stamp-clear.webp" alt={t('hunts.cleared')} />}
+        </div>
       </div>
     </article>
   )
@@ -309,7 +300,7 @@ export default function HuntsView({ user, onNotifRead }) {
     setTimeout(() => {
       const el = document.getElementById('hunt-' + huntId)
       if (!el) return
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      el.scrollIntoView({ block: 'center' })
       el.classList.add('hunt--flash')
       setTimeout(() => el.classList.remove('hunt--flash'), 1400)
     }, 90)
@@ -366,19 +357,16 @@ export default function HuntsView({ user, onNotifRead }) {
   ]
 
   return (
-    <div className="panel-page panel-page--hunts">
-      <div className="panel-head">
-        <p className="auth-kicker">{t('hunts.kicker')}</p>
-        <h1 className="panel-title">{t('hunts.title')}</h1>
-        <div className="panel-actions">
-          <Link className="panel-back" to="/">{t('common.backHome')}</Link>
-        </div>
-      </div>
+    <main className="folio races">
+      <FolioHead section="hunts" image="scope">
+        <dl className="scoreboard">
+          {[[t('folio.events'), data.total], [t('folio.marked'), data.mineCount], [t('folio.participants'), peopleCount]].map(([key, n]) =>
+            <div key={key}><dt>{key}</dt><dd>{loading || (!data.updatedAt && error) ? '—' : n}</dd></div>)}
+        </dl>
+      </FolioHead>
 
-      <section className="panel-sec hunt-board">
-        <p className="hunt-intro">{t('hunts.intro')}</p>
+      <section className="hunt-board">
         <p className="hunt-summary-line">
-          {t('hunts.summary', { total: data.total, mine: data.mineCount, people: peopleCount })}
           {data.updatedAt > 0 && <span className="hunt-updated">{t('hunts.updatedAt', { time: clockOf(data.updatedAt) })}</span>}
           {completionsPending && <span className="hunt-completions-pending">{t('hunts.completionPending')}</span>}
           {feedSource === 'stale-timeout' && <span className="hunt-slow">{t('hunts.refreshSlow')}</span>}
@@ -438,7 +426,10 @@ export default function HuntsView({ user, onNotifRead }) {
 
         {loading && <p className="panel-empty">{t('hunts.loading')}</p>}
 
-        {!loading && filtered.length === 0 && (
+        {!loading && !data.list.length && <div className="no-feed">
+          <p>{t('folio.noFeed')}</p><Link to="/#projects">{t('folio.club')} →</Link>
+        </div>}
+        {!loading && data.list.length > 0 && filtered.length === 0 && (
           <p className="panel-empty">{filter === 'mine' && !q ? t('hunts.emptyMine') : t('hunts.empty')}</p>
         )}
 
@@ -448,6 +439,7 @@ export default function HuntsView({ user, onNotifRead }) {
           ))}
         </div>
       </section>
-    </div>
+      <FolioFoot />
+    </main>
   )
 }

@@ -16,6 +16,8 @@ export default function AdminNewsView() {
   const [reviewingId, setReviewingId] = useState(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const noteField = useRef(null)
+  const needsNote = error === t('news.reviewNoteRequired')
   const listRequestRef = useRef(0)
   const detailRequestRef = useRef(0)
   const reviewRequestRef = useRef(0)
@@ -91,7 +93,11 @@ export default function AdminNewsView() {
   const review = async (nextStatus) => {
     const articleId = active && active.id
     if (!articleId || reviewInFlightRef.current || selectedIdRef.current !== articleId) return
-    if (nextStatus === 'rejected' && !reviewNote.trim()) { setError(t('news.reviewNoteRequired')); return }
+    if (nextStatus === 'rejected' && !reviewNote.trim()) {
+      setError(t('news.reviewNoteRequired'))
+      noteField.current?.focus()
+      return
+    }
     // 已发布稿件的「退回」等于下线，动的是线上内容，先让管理员确认一次
     const unpublish = active.status === 'published'
     if (unpublish && !window.confirm(t('news.unpublishConfirm', { title: active.title }))) return
@@ -129,7 +135,7 @@ export default function AdminNewsView() {
       <div className="admin-tabs news-status-tabs" role="tablist" aria-label={t('news.filterLabel')}>
         {statuses.map((key) => <button key={key} role="tab" aria-selected={status === key} className={status === key ? 'on' : ''} disabled={saving} onClick={() => changeStatus(key)}>{t('news.status.' + key)}</button>)}
       </div>
-      {error && <p className="auth-msg" role="alert">{error}</p>}
+      {error && !needsNote && <p className="auth-msg" role="alert">{error}</p>}
       {notice && <p className="auth-msg auth-msg--ok" role="status">{notice}</p>}
 
       {active ? (
@@ -141,7 +147,18 @@ export default function AdminNewsView() {
           {active.summary && <p className="news-article-summary">{active.summary}</p>}
           {active.coverUrl && <img className="news-review-cover" src={active.coverUrl} alt={t('news.coverLabel')} decoding="async" />}
           <div className="news-review-content"><NewsContent value={active.content} /></div>
-          {active.status !== 'rejected' && <label className="news-review-label">{t('news.reviewNote')} <textarea value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} rows="3" maxLength="500" placeholder={t('news.reviewNotePlaceholder')} /></label>}
+          {active.status !== 'rejected' && <>
+            <label className="news-review-label">{t('news.reviewNote')}
+              <textarea ref={noteField} value={reviewNote} rows="3" maxLength="500"
+                aria-invalid={needsNote} aria-describedby={needsNote ? 'review-note-error' : undefined}
+                onChange={(e) => {
+                  setReviewNote(e.target.value)
+                  if (needsNote && e.target.value.trim()) setError('')
+                }}
+                placeholder={t('news.reviewNotePlaceholder')} />
+            </label>
+            {needsNote && <p id="review-note-error" className="auth-msg" role="alert">{error}</p>}
+          </>}
           {active.status === 'rejected' && active.review_note && <p className="news-review-note"><strong>{t('news.reviewNote')}：</strong>{active.review_note}</p>}
           <div className="btn-row">
             {active.status === 'pending' && <>

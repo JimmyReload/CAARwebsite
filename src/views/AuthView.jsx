@@ -1,3 +1,4 @@
+import { Caption, Engraving, FolioTitle, FolioFoot } from './Folio'
 import { useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import api from '../api'
@@ -95,64 +96,70 @@ export default function AuthView({ mode, onLogin }) {
   }
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <p className="auth-kicker">{isLogin ? t('auth.loginKicker') : t('auth.registerKicker')}</p>
-        <h1 className="auth-title">{isLogin ? t('auth.loginTitle') : t('auth.registerTitle')}</h1>
-        <p className="auth-sub">{isLogin ? t('auth.loginSub') : t('auth.registerSub')}</p>
-        {oauthReady && (
-          <>
-            <button type="button" className="auth-oauth" onClick={startOauth}>
-              <span className="auth-oauth-mark" aria-hidden="true">PC</span>
-              {t('auth.oauthTitle')}
-            </button>
-            <p className="auth-note">{t('auth.oauthHint')}</p>
-            <div className="auth-divider"><span>{t('auth.oauthDivider')}</span></div>
-          </>
-        )}
-        <form onSubmit={submit} className="auth-form">
-          {!isLogin && (
-            <label>{t('auth.nicknameLabel')}
-              <input value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder={t('auth.nicknamePlaceholder')} maxLength="20" />
-            </label>
-          )}
-          <label>{t('auth.usernameLabel')}
-            <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder={t('auth.usernamePlaceholder')} maxLength="20" required />
-          </label>
-          <label>{t('auth.passwordLabel')}
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t('auth.passwordPlaceholder')} minLength="6" autoComplete={isLogin ? 'current-password' : 'new-password'} required />
-          </label>
-          {!isLogin && (
+    <main className="folio access">
+      <div className="access-spread">
+        <figure>
+          <Engraving name={isLogin ? 'key' : 'book'} />
+          <Caption name={isLogin ? 'key' : 'book'} />
+        </figure>
+        <div className="auth-card">
+          <FolioTitle section={isLogin ? 'login' : 'register'} />
+          <p className="auth-sub">{isLogin ? t('auth.loginSub') : t('auth.registerSub')}</p>
+          {oauthReady && (
             <>
-              <label>{t('auth.emailLabel')}
-                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('auth.emailPlaceholder')} autoComplete="email" maxLength="100" required />
-              </label>
-              <div className="field">
-                <span>{t('auth.codeLabel')}</span>
-                <span className="code-row">
-                  <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder={t('auth.codePlaceholder')} inputMode="numeric" maxLength="6" required />
-                  <button type="button" className="mini-btn" onClick={sendCode} disabled={sendingCode || cooldown > 0}>
-                    {sendingCode ? t('auth.sendingCode') : cooldown > 0 ? t('auth.resendIn', { s: cooldown }) : t('auth.sendCode')}
-                  </button>
-                </span>
-              </div>
-              {codeMsg && <p className={"auth-msg " + (codeOk ? 'auth-msg--ok' : '')}>{codeMsg}</p>}
-              <p className="auth-note">{t('auth.emailHint')}</p>
+              <button type="button" className="auth-oauth" onClick={startOauth}>
+                <span className="auth-oauth-mark" aria-hidden="true">PC</span>
+                {t('auth.oauthTitle')}
+              </button>
+              <p className="auth-note">{t('auth.oauthHint')}</p>
+              <div className="auth-divider"><span>{t('auth.oauthDivider')}</span></div>
             </>
           )}
-          {msg && <p className={"auth-msg " + (msg === t('auth.registerOk') ? 'auth-msg--ok' : '')}>{msg}</p>}
-          <button className="auth-btn" disabled={busy}>{busy ? t('auth.busy') : (isLogin ? t('auth.login') : t('auth.register'))}</button>
-        </form>
-        <p className="auth-alt">
-          {isLogin ? (
-            <span>{t('auth.noAccount')}<Link to="/register">{t('auth.goRegister')}</Link></span>
-          ) : (
-            <span>{t('auth.hasAccount')}<Link to="/login">{t('auth.goLogin')}</Link></span>
-          )}
-          <Link to="/">{t('common.backHome')}</Link>
-        </p>
-        {oauthReady && <p className="auth-note auth-note--foot">{t('auth.oauthNoAccountNote')}</p>}
+          <form onSubmit={submit} className={isLogin ? 'auth-form' : 'auth-form register-form'}>
+            {!isLogin && (
+              <label>{t('auth.nicknameLabel')}
+                <input autoComplete="nickname" value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder={t('auth.nicknamePlaceholder')} maxLength="20" />
+              </label>
+            )}
+            <label>{t('auth.usernameLabel')}{!isLogin && t('auth.usernameLength')}
+              <input autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} placeholder={t(isLogin ? 'auth.loginName' : 'auth.usernamePlaceholder')} maxLength="20" required />
+            </label>
+            <label>{t('auth.passwordLabel')}
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={isLogin ? t('auth.passwordLabel') : t('auth.passwordPlaceholder')} minLength={isLogin ? 6 : 8} maxLength="200" autoComplete={isLogin ? 'current-password' : 'new-password'} required />
+            </label>
+            {!isLogin && (
+              <>
+                <label>{t('auth.emailLabel')}
+                  <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('auth.emailPlaceholder')} autoComplete="email" maxLength="100" required />
+                </label>
+                <div className="field">
+                  <label htmlFor="email-code">{t('auth.codeLabel')}</label>
+                  <span className="code-row">
+                    <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder={t('auth.codePlaceholder')} id="email-code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength="6" required />
+                    <button type="button" className="mini-btn" onClick={sendCode} disabled={sendingCode || cooldown > 0}>
+                      {sendingCode ? t('auth.sendingCode') : cooldown > 0 ? t('auth.resendIn', { s: cooldown }) : t('auth.sendCode')}
+                    </button>
+                  </span>
+                </div>
+                {codeMsg && <p role={codeOk ? 'status' : 'alert'} className={"auth-msg " + (codeOk ? 'auth-msg--ok' : '')}>{codeMsg}</p>}
+                <p className="auth-note">{t('auth.emailHint')}</p>
+              </>
+            )}
+            {msg && <p role={msg === t('auth.registerOk') ? 'status' : 'alert'} className={"auth-msg " + (msg === t('auth.registerOk') ? 'auth-msg--ok' : '')}>{msg}</p>}
+            <button className="auth-btn" disabled={busy}>{busy ? t('auth.busy') : (isLogin ? t('auth.login') : t('auth.register'))}</button>
+          </form>
+          <p className="auth-alt">
+            {isLogin ? (
+              <span>{t('auth.noAccount')}<Link to="/register">{t('auth.goRegister')}</Link></span>
+            ) : (
+              <span>{t('auth.hasAccount')}<Link to="/login">{t('auth.goLogin')}</Link></span>
+            )}
+            <Link to="/#contact">{t('folio.join')} ↗</Link>
+          </p>
+          {oauthReady && <p className="auth-note auth-note--foot">{t('auth.oauthNoAccountNote')}</p>}
+        </div>
       </div>
-    </div>
+      <FolioFoot />
+    </main>
   )
 }

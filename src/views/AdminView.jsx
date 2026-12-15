@@ -1,3 +1,4 @@
+import { Byline, FolioHead, FolioFoot } from './Folio'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api'
@@ -5,6 +6,8 @@ import { t, eventLabel } from '../i18n'
 import { fmtDate, fmtDateTime } from '../time'
 import { readOverviewCache, writeOverviewCache, fetchOverview, currentEpoch } from '../panelCache'
 import AdminNewsView from './AdminNewsView'
+
+const tabArt = { dash: 'print', conv: 'post', ann: 'quill', news: 'paper', users: 'stamp', logs: 'book' }
 
 export default function AdminView({ user }) {
   const userId = user && user.id
@@ -53,11 +56,15 @@ export default function AdminView({ user }) {
   const userIdRef = useRef(userId)
   const logSeqRef = useRef(0)
   const convSeqRef = useRef(0)
+  const searchSeqRef = useRef(0)
+  const [searching, setSearching] = useState(false)
   useEffect(() => { userIdRef.current = userId }, [userId])
 
   /* 换账号：先清掉上一个账号的后台状态，再用当前账号自己的缓存占位 */
   useEffect(() => {
     genRef.current += 1
+    searchSeqRef.current += 1
+    setSearching(false)
     const c = userId ? readOverviewCache(userId) : null
     setAnns((c && c.anns) || [])
     setUsers((c && c.users) || [])
@@ -188,12 +195,18 @@ export default function AdminView({ user }) {
     try { return JSON.stringify(JSON.parse(raw), null, 2) } catch { return String(raw) }
   }
 
-  const searchUsers = async (e) => {
-    e && e.preventDefault()
+  const searchUsers = async (query) => {
+    const request = ++searchSeqRef.current
+    setSearching(true)
+    setMsg('')
     try {
-      const u = await api('/admin/users' + (q ? '?q=' + encodeURIComponent(q) : ''))
-      setUsers(u.list || [])
-    } catch (err) { setMsg(String(err.message)) }
+      const users = await api('/admin/users' + (query ? '?q=' + encodeURIComponent(query) : ''))
+      if (request === searchSeqRef.current) setUsers(users.list || [])
+    } catch (err) {
+      if (request === searchSeqRef.current) setMsg(String(err.message))
+    } finally {
+      if (request === searchSeqRef.current) setSearching(false)
+    }
   }
 
   /* 打开会话：先取实际显示的消息，再只标记其中最后一条来信 */
@@ -299,7 +312,7 @@ export default function AdminView({ user }) {
   const startEdit = (a) => {
     setEditId(a.id); setTitle(a.title); setContent(a.content); setPinned(!!a.pinned)
     setMsg(''); setNotice('')
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0 })
   }
   const cancelEdit = () => { setEditId(null); setTitle(''); setContent(''); setPinned(false) }
 
@@ -342,7 +355,7 @@ export default function AdminView({ user }) {
   const resetUserPw = async (u) => {
     const npw = window.prompt(t('admin.users.promptNewPassword', { name: u.nickname || u.username }))
     if (!npw) return
-    try { await api('/admin/users/' + u.id, { method: 'PATCH', body: { new_password: npw } }); setMsg(t('admin.users.resetDone', { username: u.username })) } catch (err) { setMsg(err.message) }
+    try { await api('/admin/users/' + u.id, { method: 'PATCH', body: { new_password: npw } }); flash(t('admin.users.resetDone', { username: u.username })) } catch (err) { setMsg(err.message) }
   }
 
   const totalUnread = convs.reduce((s, c) => s + (c.unread || 0), 0)
@@ -350,39 +363,54 @@ export default function AdminView({ user }) {
   const iAmSuper = !!(user && user.role === 'superadmin')
 
   return (
-    <div className="panel-page panel-page--admin">
-      <div className="panel-head">
-        <p className="auth-kicker">{t('admin.kicker')}</p>
-        <h1 className="panel-title">{t('admin.title')}</h1>
-        <div className="panel-actions">
-          <Link className="panel-back" to="/account">{t('account.title')}</Link>
-          <Link className="panel-back" to="/">{t('common.backHome')}</Link>
-        </div>
+    <main className="folio office">
+      <FolioHead section="admin" image={tabArt[tab]} lead={t('folio.adminNotes.' + tab)}>
+        <Byline>{t('folio.editor')}</Byline>
+        <strong className="signature">{user.nickname || user.username}</strong>
+        <Link to="/account">{t('account.title')} →</Link>
+      </FolioHead>
+      <div className="admin-tabs desk-tabs">
+        <button aria-pressed={tab === 'dash'} className={tab === 'dash' ? 'on' : ''} onClick={() => switchTab('dash')}>{t('admin.tabs.dash')}</button>
+        <button aria-pressed={tab === 'conv'} className={tab === 'conv' ? 'on' : ''} onClick={() => switchTab('conv')}>{totalUnread > 0 ? t('admin.tabs.convUnread', { n: totalUnread }) : t('admin.tabs.conv')}</button>
+        <button aria-pressed={tab === 'ann'} className={tab === 'ann' ? 'on' : ''} onClick={() => switchTab('ann')}>{editId ? t('admin.tabs.annEditing') : t('admin.tabs.ann')}</button>
+        <button aria-pressed={tab === 'news'} className={tab === 'news' ? 'on' : ''} onClick={() => switchTab('news')}>{t('news.adminTitle')}</button>
+        <button aria-pressed={tab === 'users'} className={tab === 'users' ? 'on' : ''} onClick={() => switchTab('users')}>{t('admin.tabs.users')}</button>
+        <button aria-pressed={tab === 'logs'} className={tab === 'logs' ? 'on' : ''} onClick={() => switchTab('logs')}>{t('admin.tabs.logs')}</button>
       </div>
 
-      <div className="admin-tabs">
-        <button className={tab === 'dash' ? 'on' : ''} onClick={() => switchTab('dash')}>{t('admin.tabs.dash')}</button>
-        <button className={tab === 'conv' ? 'on' : ''} onClick={() => switchTab('conv')}>{totalUnread > 0 ? t('admin.tabs.convUnread', { n: totalUnread }) : t('admin.tabs.conv')}</button>
-        <button className={tab === 'ann' ? 'on' : ''} onClick={() => switchTab('ann')}>{editId ? t('admin.tabs.annEditing') : t('admin.tabs.ann')}</button>
-        <button className={tab === 'news' ? 'on' : ''} onClick={() => switchTab('news')}>{t('news.adminTitle')}</button>
-        <button className={tab === 'users' ? 'on' : ''} onClick={() => switchTab('users')}>{t('admin.tabs.users')}</button>
-        <button className={tab === 'logs' ? 'on' : ''} onClick={() => switchTab('logs')}>{t('admin.tabs.logs')}</button>
-      </div>
-
-      {msg && <p className="auth-msg">{msg}</p>}
-      {notice && <p className="auth-msg auth-msg--ok">{notice}</p>}
+      {msg && <p className="auth-msg" role="alert">{msg}</p>}
+      {notice && <p className="auth-msg auth-msg--ok" role="status">{notice}</p>}
       {tab === 'news' && <AdminNewsView />}
 
       {/* ===== 概览 ===== */}
       {tab === 'dash' && stats && (
         <>
           <div className="dash-grid">
-            <div className="dash-card"><span className="dash-n">{stats.total}</span><span className="dash-l">{t('admin.stats.total')}</span></div>
-            <div className="dash-card"><span className="dash-n">{stats.new7}</span><span className="dash-l">{t('admin.stats.new7')}</span></div>
-            <div className="dash-card"><span className="dash-n">{stats.admins}</span><span className="dash-l">{t('admin.stats.admins')}</span></div>
-            <div className="dash-card"><span className="dash-n">{stats.convs}</span><span className="dash-l">{t('admin.stats.convs')}</span></div>
-            <div className="dash-card"><span className="dash-n">{stats.unreadConvs}</span><span className="dash-l">{t('admin.stats.unreadConvs')}</span></div>
-            <div className="dash-card"><span className="dash-n">{stats.anns}</span><span className="dash-l">{t('admin.stats.anns')}</span></div>
+            {['total', 'new7', 'admins', 'convs', 'unreadConvs', 'anns'].map((key) =>
+              <div key={key} className="dash-card">
+                <span className="dash-l">{t('admin.stats.' + key)}</span>
+                <strong className="dash-n">{stats[key]}</strong>
+              </div>)}
+          </div>
+          <div className="desk-index">
+            <section>
+              <Byline>01　/　{t('folio.incoming')}</Byline>
+              <h2>{t('folio.mail')}</h2>
+              <p>{convs.length ? t('admin.unreadCount', { n: totalUnread }) : t('admin.noConversations')}</p>
+              <button onClick={() => switchTab('conv')}>{t('admin.tabs.conv')} →</button>
+            </section>
+            <section>
+              <Byline>02　/　{t('folio.notices')}</Byline>
+              <h2>{t('folio.publish')}</h2>
+              <p>{anns[0]?.title || t('folio.noNotices')}</p>
+              <button onClick={() => switchTab('ann')}>{t('admin.tabs.ann')} →</button>
+            </section>
+            <section>
+              <Byline>03　/　{t('news.memberTitle')}</Byline>
+              <h2>{t('folio.review')}</h2>
+              <p>{t('folio.adminNotes.news')}</p>
+              <button onClick={() => switchTab('news')}>{t('news.adminTitle')} →</button>
+            </section>
           </div>
         </>
       )}
@@ -416,7 +444,7 @@ export default function AdminView({ user }) {
               ))}
             </div>
             <form onSubmit={doReply} className="chat-form">
-              <textarea value={reply} onChange={(e) => setReply(e.target.value)} rows="2" maxLength="1000" placeholder={t('admin.replyPlaceholder')} required />
+              <textarea aria-label={t('admin.reply')} value={reply} onChange={(e) => setReply(e.target.value)} rows="2" maxLength="1000" placeholder={t('admin.replyPlaceholder')} required />
               <button className="auth-btn" disabled={sending}>{sending ? t('admin.replying') : t('admin.reply')}</button>
             </form>
           </div>
@@ -426,32 +454,36 @@ export default function AdminView({ user }) {
       {/* ===== 公告 ===== */}
       {tab === 'ann' && (
         <>
-          <form onSubmit={postAnn} className="msg-form ann-form">
-            <label>{t('admin.annForm.titleLabel')} <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength="60" required /></label>
-            <label>{t('admin.annForm.contentLabel')} <textarea value={content} onChange={(e) => setContent(e.target.value)} rows="4" maxLength="5000" required /></label>
-            <label className="check"><input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} /> {t('admin.annForm.pinnedLabel')}</label>
-            <div className="btn-row">
-              <button className="auth-btn" disabled={saving}>
-                {saving
-                  ? t('admin.annForm.publishing')
-                  : (editId ? t('admin.annForm.save') : t('admin.annForm.publish'))}
-              </button>
-              {editId && <button type="button" className="mini-btn" onClick={cancelEdit}>{t('admin.annForm.cancelEdit')}</button>}
-            </div>
-          </form>
-          <div className="admin-list">
-            {anns.map((a) => (
-              <div key={a.id} className="admin-row">
-                <div>
-                  <strong>{a.pinned ? '📌 ' : ''}{a.title}</strong>
-                  <span className="msg-date"> {fmtDate(a.created_at)} · {a.author}</span>
-                </div>
-                <div className="btn-row">
-                  <button className="mini-btn" onClick={() => startEdit(a)}>{t('admin.annForm.edit')}</button>
-                  <button className="mini-btn mini-btn--danger" onClick={() => delAnn(a.id)}>{t('admin.annForm.delete')}</button>
-                </div>
+          <div className="spread announcement-desk">
+            <form onSubmit={postAnn} className="msg-form ann-form">
+              <label>{t('admin.annForm.titleLabel')} <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength="100" required /></label>
+              <label>{t('admin.annForm.contentLabel')} <textarea value={content} onChange={(e) => setContent(e.target.value)} rows="4" maxLength="5000" required /></label>
+              <label className="check"><input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} /> {t('admin.annForm.pinnedLabel')}</label>
+              <div className="btn-row">
+                <button className="auth-btn" disabled={saving}>
+                  {saving
+                    ? t('admin.annForm.publishing')
+                    : (editId ? t('admin.annForm.save') : t('admin.annForm.publish'))}
+                </button>
+                {editId && <button type="button" className="mini-btn" onClick={cancelEdit}>{t('admin.annForm.cancelEdit')}</button>}
               </div>
-            ))}
+            </form>
+            <div className="admin-list">
+              <Byline>{t('folio.notices')}</Byline>
+              {!anns.length && <p className="panel-empty">{t('folio.noNotices')}</p>}
+              {anns.map((a) => (
+                <div key={a.id} className="admin-row">
+                  <div>
+                    <strong>{a.pinned && <small>{t('member.pinned')}　</small>}{a.title}</strong>
+                    <span className="msg-date"> {fmtDate(a.created_at)} · {a.author}</span>
+                  </div>
+                  <div className="btn-row">
+                    <button className="mini-btn" onClick={() => startEdit(a)}>{t('admin.annForm.edit')}</button>
+                    <button className="mini-btn mini-btn--danger" onClick={() => delAnn(a.id)}>{t('admin.annForm.delete')}</button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </>
       )}
@@ -459,13 +491,14 @@ export default function AdminView({ user }) {
       {/* ===== 用户 ===== */}
       {tab === 'users' && (
         <>
-          <form onSubmit={searchUsers} className="search-bar">
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('admin.users.searchPlaceholder')} />
-            <button className="mini-btn" type="submit">{t('admin.users.search')}</button>
-            {q && <button className="mini-btn" type="button" onClick={() => { setQ(''); searchUsers() }}>{t('admin.users.clear')}</button>}
+          <form onSubmit={(e) => { e.preventDefault(); searchUsers(q.trim()) }} className="search-bar" aria-busy={searching}>
+            <input aria-label={t('admin.users.search')} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('admin.users.searchPlaceholder')} />
+            <button className="mini-btn" type="submit" disabled={searching}>{searching ? t('common.loading') : t('admin.users.search')}</button>
+            {q && <button className="mini-btn" type="button" onClick={() => { setQ(''); searchUsers('') }}>{t('admin.users.clear')}</button>}
           </form>
           <p className="acct-note">{iAmSuper ? t('admin.users.superHint') : t('admin.users.staffHint')}</p>
           <div className="admin-list">
+            {stats && !searching && !users.length && <p className="panel-empty">{t('folio.emptyPeople')}</p>}
             {users.map((u) => {
               const isSuperRow = u.role === 'superadmin'
               const isSelf = !!(me && me.id === u.id)
@@ -481,7 +514,7 @@ export default function AdminView({ user }) {
                     {u.banned ? <span className="role-tag role-tag--ban">{t('admin.users.banned')}</span> : null}
                     {isSelf ? <span className="role-tag">{t('admin.users.self')}</span> : null}
                   </div>
-                  <div className="btn-row">
+                  <div className="btn-row user-actions">
                     {iAmSuper && !locked && (
                       <button className="mini-btn" onClick={() => setRole(u, u.role === 'admin' ? 'user' : 'admin')}>
                         {u.role === 'admin' ? t('admin.users.demote') : t('admin.users.promote')}
@@ -529,6 +562,7 @@ export default function AdminView({ user }) {
               ))}
             </select>
             <input
+              aria-label={t('admin.logs.searchPlaceholder')}
               value={logQ}
               onChange={(e) => setLogQ(e.target.value)}
               maxLength="80"
@@ -629,6 +663,7 @@ export default function AdminView({ user }) {
           )}
         </>
       )}
-    </div>
+      <FolioFoot />
+    </main>
   )
 }

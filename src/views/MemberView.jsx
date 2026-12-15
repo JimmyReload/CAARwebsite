@@ -1,3 +1,4 @@
+import { Byline, FolioHead, FolioFoot } from './Folio'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api'
@@ -196,50 +197,55 @@ export default function MemberView({ user }) {
   }
 
   return (
-    <div className="panel-page">
-      <div className="panel-head">
-        <p className="auth-kicker">{t('member.kicker')}</p>
-        <h1 className="panel-title">{t('member.title')}</h1>
-        <div className="panel-actions">
-          <Link className="panel-back" to="/news">{t('nav.news')}</Link>
-          <Link className="panel-back" to="/member/news">{t('news.memberTitle')}</Link>
-          <Link className="panel-back" to="/account">{t('account.title')}</Link>
-          <Link className="panel-back" to="/">{t('common.backHome')}</Link>
-        </div>
-      </div>
+    <main className="folio members">
+      <FolioHead section="member" image="post">
+        <Byline>{user.nickname || user.username}</Byline>
+        <Link to="/account">{t('account.title')} →</Link>
+        <Link to="/news">{t('news.title')} →</Link>
+        <Link to="/member/news">{t('news.memberTitle')} →</Link>
+      </FolioHead>
+      <div className="spread">
+        <section className="panel-sec">
+          <h2 className="panel-sec-title">{t('member.announcements')}</h2>
+          {!loading && anns.length === 0 && <div className="notice-blank">
+            <Byline>{t('member.noAnnouncements')}</Byline>
+            <p>{t('folio.noticeHint')}</p>
+            <Link to="/hunts">{t('nav.hunts')} →</Link>
+          </div>}
+          {anns.length > 0 && <div className="notice-list" tabIndex={0} role="region" aria-label={t('member.announcements')}>
+          {anns.map((a) => (
+            <article key={a.id} className={"ann " + (a.pinned ? 'ann--pinned' : '')}>
+              <div className="ann-meta"><span>{a.pinned ? t('member.pinned') : a.author}</span><span>{fmtDate(a.created_at)}</span></div>
+              <h3 className="ann-title">{a.title}</h3>
+              <p className="ann-content">{a.content}</p>
+            </article>
+          ))}
+          </div>}
+        </section>
 
-      <section className="panel-sec">
-        <h2 className="panel-sec-title">{t('member.announcements')}</h2>
-        {anns.length === 0 && <p className="panel-empty">{t('member.noAnnouncements')}</p>}
-        {anns.map((a) => (
-          <article key={a.id} className={"ann " + (a.pinned ? 'ann--pinned' : '')}>
-            <div className="ann-meta"><span>{a.pinned ? t('member.pinned') : a.author}</span><span>{fmtDate(a.created_at)}</span></div>
-            <h3 className="ann-title">{a.title}</h3>
-            <p className="ann-content">{a.content}</p>
-          </article>
-        ))}
-      </section>
-
-      <section className="panel-sec">
-        <h2 className="panel-sec-title">{t('member.inbox')}</h2>
-        <div className="chat">
-          <div className="chat-box" ref={boxRef}>
-            {showLoading && msgs.length === 0 && <div className="chat-skel" aria-hidden="true"><i /><i /><i /></div>}
-            {!loading && !conv && msgs.length === 0 && <p className="panel-empty">{t('member.inboxEmpty')}</p>}
-            {msgs.map((m) => (
-              <div key={m.id} className={"chat-msg " + (m.direction === 'to_staff' ? 'chat-msg--me' : 'chat-msg--staff')}>
-                <div className="chat-bubble">{m.content}</div>
-                <span className="chat-meta">{m.direction === 'to_staff' ? t('member.me') : t('member.staff')} · {fmtDateTime(m.created_at)}</span>
-              </div>
-            ))}
+        <section className="panel-sec">
+          <h2 className="panel-sec-title">{t('member.inbox')}</h2>
+          <span className="mail-note">{t('folio.mailNote')}</span>
+          <div className="chat">
+            <div className="chat-box" ref={boxRef}>
+              {showLoading && msgs.length === 0 && <div className="chat-skel" aria-hidden="true"><i /><i /><i /></div>}
+              {!loading && !conv && msgs.length === 0 && <p className="panel-empty">{t('member.inboxEmpty')}</p>}
+              {msgs.map((m) => (
+                <div key={m.id} className={"chat-msg " + (m.direction === 'to_staff' ? 'chat-msg--me' : 'chat-msg--staff')}>
+                  <div className="chat-bubble">{m.content}</div>
+                  <span className="chat-meta">{m.direction === 'to_staff' ? t('member.me') : t('member.staff')} · {fmtDateTime(m.created_at)}</span>
+                </div>
+              ))}
+            </div>
+            <form onSubmit={send} className="chat-form">
+              <textarea aria-label={t('member.inbox')} value={content} onChange={(e) => setContent(e.target.value)} rows="2" maxLength="1000" placeholder={t('member.messagePlaceholder')} required />
+              {msg && <p className="auth-msg" role="alert">{msg}</p>}
+              <button className="auth-btn" disabled={sending}>{sending ? t('member.sending') : t('member.send')}</button>
+            </form>
           </div>
-          <form onSubmit={send} className="chat-form">
-            <textarea value={content} onChange={(e) => setContent(e.target.value)} rows="2" maxLength="1000" placeholder={t('member.messagePlaceholder')} required />
-            {msg && <p className="auth-msg">{msg}</p>}
-            <button className="auth-btn" disabled={sending}>{sending ? t('member.sending') : t('member.send')}</button>
-          </form>
-        </div>
-      </section>
-    </div>
+        </section>
+      </div>
+      <FolioFoot />
+    </main>
   )
 }

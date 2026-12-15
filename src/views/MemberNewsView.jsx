@@ -1,3 +1,4 @@
+import { Byline, FolioHead, FolioFoot } from './Folio'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api, { apiUpload } from '../api'
@@ -67,7 +68,7 @@ export default function MemberNewsView() {
       setForm({ title: article.title, summary: article.summary || '', content: toDocument(article) })
       setCover({ key: article.cover_key || '', url: article.coverUrl || '' })
       setEditorReset((v) => v + 1)
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      window.scrollTo({ top: 0 })
     } catch (err) { setError(err.message) }
   }
   const cancel = () => {
@@ -88,68 +89,66 @@ export default function MemberNewsView() {
   }
 
   return (
-    <main className="panel-page member-news-page">
-      <div className="panel-head">
-        <p className="auth-kicker">{t('news.memberKicker')}</p>
-        <h1 className="panel-title">{t('news.memberTitle')}</h1>
-        <div className="panel-actions">
-          <Link className="panel-back" to="/news">{t('news.backToNews')}</Link>
-          <Link className="panel-back" to="/member">{t('member.title')}</Link>
-        </div>
-      </div>
-
-      <section className="panel-sec news-compose">
-        <h2 className="panel-sec-title">{editing ? t('news.editSubmission') : t('news.newSubmission')}</h2>
-        <p className="news-compose-note">{t('news.reviewNotice')}</p>
-        {error && <p className="auth-msg" role="alert">{error}</p>}
-        {notice && <p className="auth-msg auth-msg--ok" role="status">{notice}</p>}
-        <form onSubmit={submit} className="msg-form">
-          <label>{t('news.titleLabel')} <input value={form.title} onChange={change('title')} maxLength="100" required /></label>
-          <label>{t('news.summaryLabel')} <textarea value={form.summary} onChange={change('summary')} rows="2" maxLength="280" /></label>
-          <div className="news-cover-field">
-            <span className="news-cover-label">{t('news.coverLabel')}</span>
-            {cover.url
-              ? <div className="news-cover-preview"><img src={cover.url} alt={t('news.coverLabel')} /></div>
-              : <p className="acct-note">{t('news.coverHint')}</p>}
-            {coverBusy && <p className="acct-note" aria-live="polite">{t('news.coverUploading')}</p>}
-            <div className="btn-row">
-              <button type="button" className="mini-btn" disabled={coverBusy || busy} onClick={() => coverInput.current && coverInput.current.click()}>
-                {cover.url ? t('news.coverReplace') : t('news.coverChoose')}
-              </button>
-              {cover.url && <button type="button" className="mini-btn" disabled={coverBusy || busy} onClick={() => setCover({ key: '', url: '' })}>{t('news.coverRemove')}</button>}
-              <input ref={coverInput} className="news-cover-input" type="file" accept="image/png,image/jpeg,image/webp" onChange={pickCover} />
-            </div>
-          </div>
-          <RichTextEditor
-            key={editorReset} resetKey={editorReset} initialValue={form.content} disabled={busy}
-            label={t('news.contentLabel')} placeholder={t('news.editorPlaceholder')}
-            onChange={(content) => setForm((old) => ({ ...old, content }))}
-          />
-          <div className="btn-row">
-            <button className="auth-btn" disabled={busy || coverBusy}>{busy ? t('news.submitting') : coverBusy ? t('news.coverUploading') : editing ? t('news.resubmitButton') : t('news.submitButton')}</button>
-            {editing && <button type="button" className="mini-btn" onClick={cancel}>{t('common.cancel')}</button>}
-          </div>
-        </form>
-      </section>
-
-      <section className="panel-sec">
-        <h2 className="panel-sec-title">{t('news.mySubmissions')}</h2>
-        {loading && <p className="panel-empty" aria-live="polite">{t('news.loading')}</p>}
-        {!loading && articles.length === 0 && <p className="panel-empty">{t('news.myEmpty')}</p>}
-        <div className="admin-list">
-          {articles.map((item) => (
-            <article className="admin-row admin-row--msg member-news-row" key={item.id}>
-              <div className="member-news-row-head">
-                <div><strong>{item.title}</strong><span className="msg-date"> · {fmtDateTime(item.updated_at || item.created_at)}</span></div>
-                <span className={'news-status news-status--' + item.status}>{t('news.status.' + item.status)}</span>
+    <main className="folio contributions">
+      <FolioHead section="compose" image="quill">
+        <Byline>{t('folio.tips')}</Byline>
+        <p>{t('folio.tipText')}</p>
+      </FolioHead>
+      <div className="spread">
+        <section className="panel-sec news-compose">
+          <h2 className="panel-sec-title">{editing ? t('news.editSubmission') : t('news.newSubmission')}</h2>
+          {error && <p className="auth-msg" role="alert">{error}</p>}
+          {notice && <p className="auth-msg auth-msg--ok" role="status">{notice}</p>}
+          <form onSubmit={submit} className="msg-form">
+            <label>{t('news.titleLabel')} <input value={form.title} onChange={change('title')} maxLength="100" required /></label>
+            <label>{t('news.summaryLabel')} <textarea value={form.summary} onChange={change('summary')} rows="2" maxLength="280" /></label>
+            <div className="news-cover-field">
+              <span className="news-cover-label">{t('news.coverLabel')}</span>
+              {cover.url
+                ? <div className="news-cover-preview"><img src={cover.url} alt={t('news.coverLabel')} /></div>
+                : <p className="acct-note">{t('news.coverHint')}</p>}
+              {coverBusy && <p className="acct-note" aria-live="polite">{t('news.coverUploading')}</p>}
+              <div className="btn-row">
+                <button type="button" className="mini-btn" disabled={coverBusy || busy} onClick={() => coverInput.current && coverInput.current.click()}>
+                  {cover.url ? t('news.coverReplace') : t('news.coverChoose')}
+                </button>
+                {cover.url && <button type="button" className="mini-btn" disabled={coverBusy || busy} onClick={() => setCover({ key: '', url: '' })}>{t('news.coverRemove')}</button>}
+                <input ref={coverInput} className="news-cover-input" type="file" accept="image/png,image/jpeg,image/webp" onChange={pickCover} />
               </div>
-              {item.review_note && <p className="news-review-note"><strong>{t('news.reviewNote')}：</strong>{item.review_note}</p>}
-              {item.status === 'rejected' && <button type="button" className="mini-btn" onClick={() => edit(item)}>{t('news.editAndResubmit')}</button>}
-              {item.status === 'published' && <Link className="news-read-more" to={'/news/' + item.id}>{t('news.viewPublished')} →</Link>}
-            </article>
-          ))}
-        </div>
-      </section>
+            </div>
+            <RichTextEditor
+              key={editorReset} resetKey={editorReset} initialValue={form.content} disabled={busy}
+              label={t('news.contentLabel')} placeholder={t('news.editorPlaceholder')}
+              onChange={(content) => setForm((old) => ({ ...old, content }))}
+            />
+            <div className="btn-row">
+              <button className="auth-btn" disabled={busy || coverBusy}>{busy ? t('news.submitting') : coverBusy ? t('news.coverUploading') : editing ? t('news.resubmitButton') : t('news.submitButton')}</button>
+              {editing && <button type="button" className="mini-btn" onClick={cancel}>{t('common.cancel')}</button>}
+            </div>
+          </form>
+        </section>
+
+        <section className="panel-sec">
+          <h2 className="panel-sec-title">{t('news.mySubmissions')}</h2>
+          {loading && <p className="panel-empty" aria-live="polite">{t('news.loading')}</p>}
+          {!loading && articles.length === 0 && <p className="panel-empty">{t('news.myEmpty')}</p>}
+          <div className="admin-list">
+            {articles.map((item) => (
+              <article className="admin-row admin-row--msg member-news-row" key={item.id}>
+                <div className="member-news-row-head">
+                  <div><strong>{item.title}</strong><span className="msg-date"> · {fmtDateTime(item.updated_at || item.created_at)}</span></div>
+                  <span className={'news-status news-status--' + item.status}>{t('news.status.' + item.status)}</span>
+                </div>
+                {item.review_note && <p className="news-review-note"><strong>{t('news.reviewNote')}：</strong>{item.review_note}</p>}
+                {item.status === 'rejected' && <button type="button" className="mini-btn" onClick={() => edit(item)}>{t('news.editAndResubmit')}</button>}
+                {item.status === 'published' && <Link className="news-read-more" to={'/news/' + item.id}>{t('news.viewPublished')} →</Link>}
+              </article>
+            ))}
+          </div>
+        </section>
+      </div>
+      <div className="article-nav"><Link to="/news">← {t('news.backToNews')}</Link><Link to="/member">{t('member.title')} →</Link></div>
+      <FolioFoot />
     </main>
   )
 }

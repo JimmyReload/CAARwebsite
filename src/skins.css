@@ -1,0 +1,141 @@
+/* 原稿 ink.webp 由上至下为朱砂、墨蓝、牛皮纸三块印样。 */
+:root {
+  --ink-red: url('/images/ink.webp') center 7% / 105% 375% no-repeat;
+  --ink-blue: url('/images/ink.webp') center 51% / 105% 375% no-repeat;
+  --ink-kraft: url('/images/ink.webp') center 92.5% / 105% 375% no-repeat;
+  --stitch: url('/images/stitch.svg') center bottom / 56px 7px repeat-x;
+  --frame: url('/images/field-square.svg') center / 100% 100% no-repeat;
+}
+.edition nav a[aria-current] {
+  color: var(--accent);
+  background: url('/images/underline.svg') center calc(100% - 3px) / 90% 7px no-repeat;
+}
+.skip-navigation {
+  position: absolute; z-index: 2; top: 8px; left: 8px;
+  transform: translateY(-140%); padding: 12px 24px;
+  font: 900 16px/1.5 var(--serif); color: white; background: var(--ink-blue);
+}
+.skip-navigation:focus { transform: none; }
+.skip-navigation:hover { background: var(--ink-red); }
+main h1 { scroll-margin-top: 28px; }
+.nameplate { background: url('/images/rule.svg') center bottom / 100% 9px no-repeat; padding-bottom: 12px; }
+.front h1 span::after,.folio h1 span::after {
+  background: url('/images/proof.svg') center / 100% 100% no-repeat;
+  transform: rotate(-2deg);
+}
+.story aside p::before,.auth-divider::before,.auth-divider::after,.article-end::before,.article-end::after {
+  height: 7px; background: var(--stitch);
+}
+.people img { mask: url('/images/portrait.svg') center / contain no-repeat; }
+:is(#faq,#contact) summary::after {
+  width: 1em; height: 1em; flex: none;
+  background: url('/images/fold.svg') center / contain no-repeat;
+}
+:is(#faq,#contact) details[open] summary::after { transform: rotate(180deg); }
+.folio :is(.chat-box,.rich-editor-input,.news-review-content,.news-review-detail,textarea,select,input:not([type=checkbox])) {
+  background: var(--frame);
+}
+.folio :is(input,select,textarea):disabled { opacity: .7; cursor: not-allowed; }
+button { border: 0; background: transparent; color: inherit; }
+:where(input:not([type=checkbox]),select,textarea) { border: 0; }
+.folio :is(.mini-btn,.auth-oauth,.hunt-filter,.rich-editor-tool,.admin-tabs button),
+.folio .admin-tabs button:not(.on), .folio .news-status-tabs button:not(.on) {
+  background: var(--ink-kraft); color: var(--ink);
+}
+.folio :is(.auth-btn,.print-link,.mini-btn,.auth-oauth,.hunt-filter,.rich-editor-tool,.admin-tabs button),
+.front a,.column > a,.panel-page button {
+  mask: url('/images/frisket.svg') center / 100% 100% no-repeat;
+}
+.folio :is(.auth-btn,.print-link),.front a,.column > a,.panel-page button,
+.folio .mini-btn.mini-btn--danger,.folio .news-status-tabs button.on {
+  background: var(--ink-red); color: white;
+}
+.folio .rich-editor-tool[aria-pressed=true],
+.folio .admin-tabs button.on,.folio .hunt-filter.on,.folio .hunt-filter:hover:not(.on),
+.folio :is(.auth-btn,.print-link,.mini-btn,.auth-oauth,.rich-editor-tool):hover:not(:disabled),
+.folio .admin-tabs button:not(.on):hover,.gazette .front a:hover,.gazette .column>a:hover,.panel-page button:hover {
+  background: var(--ink-blue); color: white;
+}
+.folio .rich-editor-tool[aria-pressed=true]:hover:not(:disabled),
+.folio .admin-tabs button.on:hover,.folio .hunt-filter.on:hover { background: var(--ink-red); color: white; }
+.folio :is(.admin-tabs button,.hunt-filter,.mini-btn,.auth-btn,.rich-editor-tool):disabled {
+  filter: grayscale(1); opacity: .65; cursor: not-allowed;
+}
+.folio .admin-tabs,.folio .desk-tabs { gap: 4px; }
+.folio .desk-index button,.folio .folio-foot button,.folio .log-ip { background: none; text-decoration: underline; text-underline-offset: .28em; }
+.folio .log-ip:hover,.folio .desk-index button:hover,.folio .folio-foot button:hover { color: var(--accent); text-decoration-thickness: 2px; }
+.folio :is(.admin-row,.conv-row,.acct-item,.ann,.log-row,.notif-item,.scoreboard > div) {
+  background: var(--stitch);
+}
+.folio :is(.admin-news-row,.conv-row,.notif-item button):hover { background: var(--ink-kraft); color: var(--ink); }
+.folio .notif-item button { color: var(--ink); }
+.folio .notif-item--new .notif-text::before {
+  display: inline-block; width: 18px; height: 18px; margin-right: 6px;
+  background: url('/images/stamps.webp') right top / 200% 200%; mix-blend-mode: multiply;
+}
+.folio :is(.auth-msg,.chat-bubble,.news-article-summary,.news-review-note,blockquote,
+  .news-skeleton,.chat-skel :where(i),.role-tag,.news-status,.log-badge,.log-src,.log-json :where(pre),.hunt-badge,.hunt-thumb,
+  .hunt-person,.hunt-slow,.conv-unread,.notif-count,.admin-row--banned,.conv-row--unread,.ann--pinned) {
+  background: var(--ink-kraft); color: var(--ink);
+}
+.folio :is(.news-status--rejected,.log-badge--error,.role-tag--ban,.hunt-badge--running,.notif-count,.conv-unread),
+.folio .auth-msg:not(.auth-msg--ok) { background: var(--ink-red); color: white; }
+.folio :is(.news-status--published,.role-tag--admin,.hunt-tags span,.hunt-person--me),
+.folio .chat-msg--me .chat-bubble { background: var(--ink-blue); color: white; }
+.folio .auth-msg--ok { background: var(--ink-blue); color: white; }
+
+.folio .hunt--flash .hunt-title a { color: var(--accent); }
+.folio .hunt-title a:hover { color: var(--accent); text-decoration: underline; }
+
+.folio .chat-skel i,.folio .news-skeleton { background: var(--ink-kraft); }
+.folio .auth-oauth-mark { background: var(--ink-blue); color: var(--paper); }
+.folio .role-tag--super { background: var(--ink-red); color: white; }
+.folio .log-row--client { background: var(--frame); }
+.folio .ann--pinned { padding: 16px; }
+.folio a:focus-visible,.folio button:focus-visible,.gazette a:focus-visible,.panel-page button:focus-visible {
+  mask: none; outline: 3px solid var(--accent); outline-offset: 3px;
+}
+@media (forced-colors: active) {
+  /* 系统强制配色会替换文字颜色，却保留背景图片。让文字所在区域交回系统。 */
+  body,body :is(a,button,input,textarea,select,[contenteditable],.auth-msg,.news-status,
+    .chat-bubble,.log-badge,.role-tag,.hunt-badge,.hunt-person,.hunt-tags span,.ann--pinned,
+    .news-review-note,.news-article-summary,.notif-count,.conv-unread,.chat-box,
+    .news-review-detail,.news-review-content,.admin-row,.log-row,.log-src,.log-json pre) {
+    background-image: none !important;
+    mask: none !important;
+  }
+  :is(.gazette,.folio) h1 span::after,.access .auth-btn::after { display: none; }
+  :is(.edition,.gazette,.folio) :is(svg,img,.engraving,.ornament) { mix-blend-mode: normal; }
+  :is(button,input,textarea,select,[contenteditable],.front a,.column > a,.mini-btn,.print-link) {
+    outline: 1px solid ButtonText;
+  }
+  :is(a[aria-current],button[aria-pressed=true],button[aria-selected=true],a:hover,button:hover) {
+    text-decoration: underline double;
+    text-underline-offset: .2em;
+  }
+  :focus-visible { outline: 3px solid Highlight !important; outline-offset: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .news-skeleton { animation: none; }
+  .folio a:not(.print-link) { transition: none; }
+  .contents a:hover .ornament { transform: none; }
+}
+
+.comet { display: inline-block; width: 1.05em; height: 1em; vertical-align: -.1em; background: url('/images/stamps.webp') right top / 200% 200%; mix-blend-mode: multiply; }
+
+.hunt-seals { display:flex; justify-content:space-between; align-items:center; gap:6px; min-height:68px; }
+.folio .hunt-seals .hunt-toggle { width: min(54%,120px); padding:0; position:relative; color:var(--ink); }
+.hunt-toggle img { width:100%; transform:rotate(-3deg); }
+.hunt-toggle img + span { position:absolute; width:1px; height:1px; overflow:hidden; }
+.hunt-toggle:hover:not(:disabled) img { transform:rotate(0) scale(1.06); }
+.hunt-toggle:active img { transform:scale(.94); }
+.clear-seal { width:min(36%,76px); margin-right:9px; transform:rotate(11deg); }
+.hunt-completed__toggle { min-width:44px; min-height:40px; font:inherit; }
+.folio .hunt-completed__toggle:hover { background:var(--ink-blue); color:white; }
+.hunt-people__label { font: 900 13px var(--serif); }
+.folio .hunt-badge--upcoming { background:var(--ink-blue); color:white; }
+.folio .hunt-badge--ended { filter:grayscale(1); }
+@media (forced-colors:active) {
+ .hunt-toggle img { display:none; }
+ .hunt-toggle img + span { position:static; width:auto; height:auto; }
+}

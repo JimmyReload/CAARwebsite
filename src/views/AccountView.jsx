@@ -1,3 +1,4 @@
+import { Byline, FolioHead, FolioFoot } from './Folio'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import api from '../api'
@@ -136,101 +137,101 @@ export default function AccountView({ user, setUser }) {
   const isAdmin = isSuper || user.role === 'admin'
 
   return (
-    <div className="panel-page">
-      <div className="panel-head">
-        <p className="auth-kicker">{t('account.kicker')}</p>
-        <h1 className="panel-title">{t('account.title')}</h1>
-        <div className="panel-actions">
-          <Link className="panel-back" to="/">{t('common.backHome')}</Link>
+    <main className="folio account">
+      <FolioHead section="account" image="stamp">
+        <Byline>{t('folio.signature')}</Byline>
+        <strong className="signature">{name}</strong>
+        <p>@{user.username}</p>
+      </FolioHead>
+      <div className="spread">
+        <aside className="profile">
+          <h2 className="panel-sec-title">{t('folio.profile')}</h2>
+          <div className="acct-grid">
+            <div className="acct-item">
+              <span className="acct-label">{t('account.nickname')}</span>
+              <span className="acct-value">{name}</span>
+            </div>
+            <div className="acct-item">
+              <span className="acct-label">{t('account.username')}</span>
+              <span className="acct-value">@{user.username}</span>
+            </div>
+            <div className="acct-item">
+              <span className="acct-label">{t('account.role')}</span>
+              <span className="acct-value">{isSuper ? t('account.roleSuper') : isAdmin ? t('account.roleAdmin') : t('account.roleMember')}</span>
+            </div>
+            <div className="acct-item">
+              <span className="acct-label">{t('account.joined')}</span>
+              <span className="acct-value">{fmtDate(user.created_at)}</span>
+            </div>
+            <div className="acct-item">
+              <span className="acct-label">{t('auth.emailLabel')}</span>
+              <span className="acct-value">{user.email || t('account.emailUnbound')}</span>
+            </div>
+          </div>
+          <div className="btn-row acct-links">
+            <Link className="mini-btn" to="/member">{t('nav.memberPanel')}</Link>
+            {isAdmin && <Link className="mini-btn" to="/admin">{t('nav.adminPanel')}</Link>}
+            <Link className="mini-btn" to="/hunts">{t('nav.hunts')}</Link>
+          </div>
+        </aside>
+        <div className="settings">
+          {!user.email && <section className="panel-sec acct-form">
+            <h2 className="panel-sec-title">{t('account.emailTitle')}</h2>
+            <form onSubmit={saveMail} className="msg-form">
+              <label>{t('auth.emailLabel')}
+                <input type="email" value={mail} onChange={(e) => setMail(e.target.value)} placeholder={t('auth.emailPlaceholder')} autoComplete="email" maxLength="100" required />
+              </label>
+              <div className="field">
+                <label htmlFor="email-code">{t('auth.codeLabel')}</label>
+                <span className="code-row">
+                  <input value={mailCode} onChange={(e) => setMailCode(e.target.value.replace(/\D/g, ''))} placeholder={t('auth.codePlaceholder')} id="email-code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength="6" required />
+                  <button type="button" className="mini-btn" onClick={sendCode} disabled={sendingCode || cooldown > 0}>
+                    {sendingCode ? t('auth.sendingCode') : cooldown > 0 ? t('auth.resendIn', { s: cooldown }) : t('auth.sendCode')}
+                  </button>
+                </span>
+              </div>
+              {mailMsg && <p role={mailOk ? 'status' : 'alert'} className={"auth-msg " + (mailOk ? 'auth-msg--ok' : '')}>{mailMsg}</p>}
+              <button className="auth-btn" disabled={mailSaving}>{mailSaving ? t('account.saving') : t('account.bindEmail')}</button>
+            </form>
+            <p className="acct-note">{t('account.emailNote')}</p>
+          </section>}
+
+          <section className="panel-sec acct-form">
+            <h2 className="panel-sec-title">{t('account.nicknameEdit')}</h2>
+            <form onSubmit={saveNick} className="msg-form">
+              <label>{t('account.nickname')} <input value={nick} onChange={(e) => setNick(e.target.value)} maxLength={20} autoComplete="nickname" required /></label>
+              {nickMsg && <p role={nickMsg.startsWith('✓') ? 'status' : 'alert'} className={"auth-msg " + (nickMsg.indexOf('✓') === 0 ? 'auth-msg--ok' : '')}>{nickMsg}</p>}
+              <button className="auth-btn" disabled={nickSaving}>{nickSaving ? t('account.saving') : t('account.saveNick')}</button>
+            </form>
+            <p className="acct-note">{t('account.nicknameNote')}</p>
+          </section>
+
+          <section className="panel-sec acct-form">
+            <h2 className="panel-sec-title">{t('account.password')}</h2>
+            <form onSubmit={changePw} className="msg-form">
+              {/* 首登建号（PuzzleCat）的账号没有旧口令：只显示新口令一栏 */}
+              {user.hasPassword !== false && (
+                <label>{t('password.old')} <input type="password" value={op} onChange={(e) => setOp(e.target.value)} autoComplete="current-password" required /></label>
+              )}
+              <label>{t('password.next')} <input type="password" value={np} onChange={(e) => setNp(e.target.value)} minLength="8" maxLength="200" autoComplete="new-password" placeholder={t('password.placeholder')} required /></label>
+              {pwMsg && <p role={pwMsg.startsWith('✓') ? 'status' : 'alert'} className={"auth-msg " + (pwMsg.indexOf('✓') === 0 ? 'auth-msg--ok' : '')}>{pwMsg}</p>}
+              <button className="auth-btn" disabled={saving}>{saving ? t('password.saving') : (user.hasPassword === false ? t('password.setFirst') : t('password.save'))}</button>
+            </form>
+            <p className="acct-note">{user.hasPassword === false ? t('account.passwordSetNote') : t('account.passwordNote')}</p>
+          </section>
+          <section className="panel-sec">
+            <h2 className="panel-sec-title">{t('account.session')}</h2>
+            <div className="acct-logout">
+              <p className="acct-note">{t('account.logoutNote')}</p>
+              <button type="button" className="mini-btn mini-btn--danger" onClick={logout} disabled={loggingOut}>
+                {loggingOut ? t('common.loading') : t('account.logout')}
+              </button>
+              {logoutMsg && <p className="auth-msg" role="alert">{t('account.logoutFailed', { error: logoutMsg })}</p>}
+            </div>
+          </section>
         </div>
       </div>
-
-      <section className="panel-sec">
-        <h2 className="panel-sec-title">{t('account.profile')}</h2>
-        <div className="acct-grid">
-          <div className="acct-item">
-            <span className="acct-label">{t('account.nickname')}</span>
-            <span className="acct-value">{name}</span>
-          </div>
-          <div className="acct-item">
-            <span className="acct-label">{t('account.username')}</span>
-            <span className="acct-value">@{user.username}</span>
-          </div>
-          <div className="acct-item">
-            <span className="acct-label">{t('account.role')}</span>
-            <span className="acct-value">{isSuper ? t('account.roleSuper') : isAdmin ? t('account.roleAdmin') : t('account.roleMember')}</span>
-          </div>
-          <div className="acct-item">
-            <span className="acct-label">{t('account.joined')}</span>
-            <span className="acct-value">{fmtDate(user.created_at)}</span>
-          </div>
-          <div className="acct-item">
-            <span className="acct-label">{t('auth.emailLabel')}</span>
-            <span className="acct-value">{user.email || t('account.emailUnbound')}</span>
-          </div>
-        </div>
-        <div className="btn-row acct-links">
-          <Link className="mini-btn" to="/member">{t('nav.memberPanel')}</Link>
-          {isAdmin && <Link className="mini-btn" to="/admin">{t('nav.adminPanel')}</Link>}
-          <Link className="mini-btn" to="/hunts">{t('nav.hunts')}</Link>
-        </div>
-      </section>
-
-      {!user.email && <section className="panel-sec acct-form">
-        <h2 className="panel-sec-title">{t('account.emailTitle')}</h2>
-        <form onSubmit={saveMail} className="msg-form">
-          <label>{t('auth.emailLabel')}
-            <input type="email" value={mail} onChange={(e) => setMail(e.target.value)} placeholder={t('auth.emailPlaceholder')} autoComplete="email" maxLength="100" required />
-          </label>
-          <div className="field">
-            <span>{t('auth.codeLabel')}</span>
-            <span className="code-row">
-              <input value={mailCode} onChange={(e) => setMailCode(e.target.value.replace(/\D/g, ''))} placeholder={t('auth.codePlaceholder')} inputMode="numeric" maxLength="6" required />
-              <button type="button" className="mini-btn" onClick={sendCode} disabled={sendingCode || cooldown > 0}>
-                {sendingCode ? t('auth.sendingCode') : cooldown > 0 ? t('auth.resendIn', { s: cooldown }) : t('auth.sendCode')}
-              </button>
-            </span>
-          </div>
-          {mailMsg && <p className={"auth-msg " + (mailOk ? 'auth-msg--ok' : '')}>{mailMsg}</p>}
-          <button className="auth-btn" disabled={mailSaving}>{mailSaving ? t('account.saving') : t('account.bindEmail')}</button>
-        </form>
-        <p className="acct-note">{t('account.emailNote')}</p>
-      </section>}
-
-      <section className="panel-sec acct-form">
-        <h2 className="panel-sec-title">{t('account.nicknameEdit')}</h2>
-        <form onSubmit={saveNick} className="msg-form">
-          <label>{t('account.nickname')} <input value={nick} onChange={(e) => setNick(e.target.value)} maxLength={20} autoComplete="nickname" required /></label>
-          {nickMsg && <p className={"auth-msg " + (nickMsg.indexOf('✓') === 0 ? 'auth-msg--ok' : '')}>{nickMsg}</p>}
-          <button className="auth-btn" disabled={nickSaving}>{nickSaving ? t('account.saving') : t('account.saveNick')}</button>
-        </form>
-        <p className="acct-note">{t('account.nicknameNote')}</p>
-      </section>
-
-      <section className="panel-sec acct-form">
-        <h2 className="panel-sec-title">{t('account.password')}</h2>
-        <form onSubmit={changePw} className="msg-form">
-          {/* 首登建号（PuzzleCat）的账号没有旧口令：只显示新口令一栏 */}
-          {user.hasPassword !== false && (
-            <label>{t('password.old')} <input type="password" value={op} onChange={(e) => setOp(e.target.value)} autoComplete="current-password" required /></label>
-          )}
-          <label>{t('password.next')} <input type="password" value={np} onChange={(e) => setNp(e.target.value)} minLength="6" autoComplete="new-password" placeholder={t('password.placeholder')} required /></label>
-          {pwMsg && <p className={"auth-msg " + (pwMsg.indexOf('✓') === 0 ? 'auth-msg--ok' : '')}>{pwMsg}</p>}
-          <button className="auth-btn" disabled={saving}>{saving ? t('password.saving') : (user.hasPassword === false ? t('password.setFirst') : t('password.save'))}</button>
-        </form>
-        <p className="acct-note">{user.hasPassword === false ? t('account.passwordSetNote') : t('account.passwordNote')}</p>
-      </section>
-      <section className="panel-sec">
-        <h2 className="panel-sec-title">{t('account.session')}</h2>
-        <div className="acct-logout">
-          <p className="acct-note">{t('account.logoutNote')}</p>
-          <button type="button" className="mini-btn mini-btn--danger" onClick={logout} disabled={loggingOut}>
-            {loggingOut ? t('common.loading') : t('account.logout')}
-          </button>
-          {/* 失败时明确说明登录态仍然有效：文案直接写在这里，src/locales 不在本次改动范围 */}
-          {logoutMsg && <p className="auth-msg" role="alert">退出失败：{logoutMsg}。登录状态仍然有效，请重试。</p>}
-        </div>
-      </section>
-    </div>
+      <FolioFoot />
+    </main>
   )
 }

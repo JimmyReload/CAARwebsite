@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 410 164" preserveAspectRatio="none">
+ <g fill="none" stroke="#ca310f" stroke-linecap="round">
+  <path stroke-width="3" d="M350 21C236-10 20 19 7 84S148 168 276 149C452 122 431 34 331 17Q280 8 214 10"/>
+  <path stroke-width="1.7" opacity=".82" d="M301 8C182 2 38 32 11 78C-21 135 135 173 285 145C442 116 436 28 301 14"/>
+  <path stroke-width="1.5" stroke-dasharray="9 2 3 6 16 2" d="M76 33Q206-8 349 19C442 40 414 114 316 139S64 161 23 118"/>
+ </g>
+</svg>
