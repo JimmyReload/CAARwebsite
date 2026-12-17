@@ -456,3 +456,42 @@ test('OAuth 建的账号可以用「设口令」把密码补上（占位值不�
   }), env, ctx)
   assert.equal(after.status, 200, '设过口令后应能用密码登录')
 })
+
+async function signupStart(env, invite) {
+  const res = await worker.fetch(new Request('https://caar.fun/api/oauth/puzzlecat/start', {
+    method:'POST', headers:{origin:'https://caar.fun','content-type':'application/json'},
+    body:JSON.stringify({invite})
+  }),env,ctx)
+  if (res.status !== 200) return {status:res.status}
+  const {url} = await res.json()
+  const cookies = res.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ')
+  assert.ok(!url.includes(invite) && !cookies.includes(invite))
+  return {state:new URL(url).searchParams.get('state'),cookies}
+}
+
+test('PuzzleCat 注册先验邀请码，成功后只核销一次，用户名冲突时顺延',async()=>{
+  const env=oauthEnv()
+  const invite='c'.repeat(32)
+  const {createHash}=await import('node:crypto')
+  const digest=createHash('sha256').update(invite).digest('hex')
+  for(const invalid of ['',invite]) assert.equal((await signupStart(env,invalid)).status,400)
+  env.DB._raw.prepare('INSERT INTO registration_invites (digest,suffix,created_by) VALUES (?,?,1)').run(digest,invite.slice(-6))
+  env.DB._raw.exec("INSERT INTO users (username,password) VALUES ('新人','unused')")
+  const first=await signupStart(env,invite)
+  const other=await signupStart(env,invite)
+  const up=fakeUpstream({profile:{id:61,email:'new61@example.com',nickname:'新人'}})
+  await withUpstream(up,async()=>{
+    const r=await callback(env,first)
+    assert.match(r.location,/oauth=ok/)
+    assert.match(r.setCookie,/caar_session=/)
+  })
+  const row=env.DB._raw.prepare('SELECT * FROM users WHERE puzzlecat_id=?').get('61')
+  assert.equal(row.username,'新人_2')
+  assert.ok(isOauthOnly(row.password))
+  assert.equal(env.DB._raw.prepare('SELECT COUNT(*) n FROM registration_invites').get().n,0)
+  await withUpstream(fakeUpstream({profile:{id:62,email:'new62@example.com'}}),async()=>{
+    const r=await callback(env,other)
+    assert.match(r.location,/oauth=invite/)
+    assert.doesNotMatch(r.setCookie,/caar_session=/)
+  })
+})

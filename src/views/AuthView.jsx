@@ -29,6 +29,7 @@ export default function AuthView({ mode, onLogin }) {
   const [password, setPassword] = useState('')
   const [nickname, setNickname] = useState('')
   const [email, setEmail] = useState('')
+  const [inviteError, setInviteError] = useState('')
   const [invite, setInvite] = useState('')
   const [code, setCode] = useState('')
   const [msg, setMsg] = useState('')
@@ -61,7 +62,19 @@ export default function AuthView({ mode, onLogin }) {
       .catch(() => setOauthReady(false))
   }, [])
 
-  const startOauth = () => {
+  const startOauth = async () => {
+    if (!isLogin) {
+      setInviteError('')
+      if (!invite.trim()) { setInviteError(t('errors.inviteRequired')); return }
+      setBusy(true)
+      try {
+        const result = await api('/oauth/puzzlecat/start?next=' + encodeURIComponent(destination || '/account'), {
+          method: 'POST', body: { invite: invite.trim() }
+        })
+        window.location.assign(result.url)
+      } catch (err) { setInviteError(err.message); setBusy(false) }
+      return
+    }
     // 整页跳转（不是 fetch）：授权页在别的域，必须让浏览器自己过去
     window.location.href = '/api/oauth/puzzlecat/start?next=' + encodeURIComponent(destination || '/account')
   }
@@ -117,17 +130,22 @@ export default function AuthView({ mode, onLogin }) {
           <p className="auth-sub">{!isLogin ? t('auth.registerSub') : destination
             ? t('club.afterLogin', { page: t('folio.' + destinations.get(destination) + '.title') })
             : t('auth.loginSub')}</p>
-          {isLogin && oauthReady && (
+          {!isLogin && <label className="invite-field">{t('invites.label')}
+            <input form="account-form" value={invite} onChange={e => { setInvite(e.target.value); setInviteError('') }}
+              autoComplete="off" spellCheck={false} placeholder={t('invites.placeholder')} required />
+          </label>}
+          {inviteError && <p role="alert" className="auth-msg">{inviteError}</p>}
+          {oauthReady && (
             <>
-              <button type="button" className="auth-oauth" onClick={startOauth}>
+              <button type="button" className="auth-oauth" disabled={busy} onClick={startOauth}>
                 <span className="auth-oauth-mark" aria-hidden="true">PC</span>
-                {t('auth.oauthTitle')}
+                {t(isLogin ? 'auth.oauthTitle' : 'auth.oauthRegister')}
               </button>
-              <p className="auth-note">{t('auth.oauthHint')}</p>
+              <p className="auth-note">{t(isLogin ? 'auth.oauthHint' : 'auth.oauthRegisterHint')}</p>
               <div className="auth-divider"><span>{t('auth.oauthDivider')}</span></div>
             </>
           )}
-          <form onSubmit={submit} className={isLogin ? 'auth-form' : 'auth-form register-form'}>
+          <form id="account-form" onSubmit={submit} className={isLogin ? 'auth-form' : 'auth-form register-form'}>
             {!isLogin && (
               <label>{t('auth.nicknameLabel')}
                 <input autoComplete="nickname" value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder={t('auth.nicknamePlaceholder')} maxLength="20" />
@@ -143,9 +161,6 @@ export default function AuthView({ mode, onLogin }) {
               <>
                 <label>{t('auth.emailLabel')}
                   <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('auth.emailPlaceholder')} autoComplete="email" maxLength="100" required />
-                </label>
-                <label className="invite-field">{t('invites.label')}
-                  <input value={invite} onChange={e => setInvite(e.target.value)} autoComplete="off" spellCheck={false} placeholder={t('invites.placeholder')} required />
                 </label>
                 <div className="field">
                   <label htmlFor="email-code">{t('auth.codeLabel')}</label>

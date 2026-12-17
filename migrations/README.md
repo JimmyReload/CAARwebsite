@@ -22,7 +22,7 @@ SQLite 的 `ALTER TABLE ... ADD COLUMN` 没有 `IF NOT EXISTS`，重复执行会
 `/api/admin/logs` 会返回 500 并提示执行迁移，写入只落控制台。确实需要先上线后补迁移时，
 可临时设 `AUDIT_BOOTSTRAP=1` 让代码兜底建表，建完立刻取消。
 
-## 执行记录（截至 2026-11-27；0013–0016 尚待应用）
+## 执行记录（截至 2026-12-17）
 
 | 文件 | 内容 | 线上状态 |
 |---|---|---|
@@ -37,10 +37,10 @@ SQLite 的 `ALTER TABLE ... ADD COLUMN` 没有 `IF NOT EXISTS`，重复执行会
 | `0010_add_audit_logs.sql` | `audit_logs`（审计流水，默认保留 90 天） | 已应用 |
 | `0011_news_articles.sql` | 会员新闻投稿、富文本稿件与管理员审核状态 | 已应用（2026-11-23） |
 | `0012_add_puzzlecat_id.sql` | `users.puzzlecat_id`（PuzzleCat OAuth 用户 ID，与公开 `/users/{profileKey}` 一致） | 已应用（2026-11-25） |
-| `0013_hunt_completion_cache.sql` | 建立公开完赛 Hunt 缓存快照（id/slug、本站显示名、采集时间与刷新租约） | 待应用（当前仅本地开发） |
-| `0014_hunt_completion_retry_after.sql` | 增加 `hunt_completion_cache.retry_after` 上游失败重试退避列 | 待应用（当前仅本地开发） |
-| `0015_news_cover.sql` | `news_articles.cover_key`（新闻封面在 MEDIA KV 里的对象键，空串=无封面） | 待应用 |
-| `0016_registration_invites.sql` | 一次性注册邀请码，启用新版注册前执行 | 待应用 |
+| `0013_hunt_completion_cache.sql` | 建立公开完赛 Hunt 缓存快照（id/slug、本站显示名、采集时间与刷新租约） | 已应用（线上版本表核实） |
+| `0014_hunt_completion_retry_after.sql` | 增加 `hunt_completion_cache.retry_after` 上游失败重试退避列 | 已应用（线上版本表核实） |
+| `0015_news_cover.sql` | `news_articles.cover_key`（新闻封面在 MEDIA KV 里的对象键，空串=无封面） | 已应用（线上版本表核实） |
+| `0016_registration_invites.sql` | 一次性注册邀请码，启用新版注册前执行 | 已应用（2026-12-17） |
 
 > `0010` 只依赖 `0008` 建好的 `schema_migrations`，与 `0009` 互不依赖，应用顺序不分先后。
 

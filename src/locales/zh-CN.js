@@ -323,10 +323,12 @@ export default {
     goLogin: '回去登录',
     // PuzzleCat OAuth
     oauthTitle: '从 PuzzleCat 登录',
+    oauthRegister: '使用 PuzzleCat 注册',
+    oauthRegisterHint: '先填上方邀请码，再授权 PuzzleCat。无需填写下方表单。',
     oauthHint: '授权后先查找已关联的账号。尚未关联时，用 PuzzleCat 提供的邮箱匹配。',
     oauthBusy: '正在打开授权页…',
     oauthDivider: '也可使用站内账号',
-    oauthNoAccountNote: '新用户请先用相同邮箱和邀请码注册，再使用 PuzzleCat 登录。',
+    oauthNoAccountNote: '新用户请前往注册页，填写邀请码后选择「使用 PuzzleCat 注册」。',
     oauthUnconfigured: '本站尚未启用 PuzzleCat 登录，请联系管理员。',
     oauthFailed: '本次授权未成功，请重试或使用站内密码。',
     oauthDenied: '你取消了这次授权，可以重新选择登录方式。',
@@ -552,7 +554,7 @@ export default {
     label: '注册邀请码', placeholder: '向管理员获取邀请码', create: '生成邀请码', remove: '删除',
     confirm: '确定删除邀请码 #{id}？删除后不能再使用。', copy: '复制', copied: '已复制',
     save: '完整码仅显示一次，请立即复制保存。', empty: '暂无可用邀请码。', refresh: '刷新列表',
-    active: '可用邀请码', manual: '请选中邀请码手动复制。', first: '请先使用 PuzzleCat 的同一邮箱和邀请码注册。'
+    active: '可用邀请码', manual: '请选中邀请码手动复制。', first: '未能建号，请前往注册页填写有效邀请码后使用 PuzzleCat 注册。'
   },
   errors: {
     inviteRequired: '请填写有效的邀请码，已使用或已删除的码不能注册。',

@@ -22,7 +22,7 @@ import {
 // PuzzleCat OAuth2.0：协议细节单独成模块（只用 fetch + Web Crypto，便于测试直接驱动）
 import {
   PROVIDER as OAUTH_PROVIDER, oauthConfigured, redirectUri, authorizeUrl, randomState,
-  exchangeCode, fetchUserinfo, revokeToken,
+  exchangeCode, fetchUserinfo, revokeToken, makeOauthOnlyPassword, usernameSeed, usernameCandidate,
   isOauthOnly, safeNext
 } from './oauth.js'
 // 维护页：页面导航遇到 5xx/超时不再把裸错误码丢给浏览器
@@ -537,7 +537,7 @@ async function validInvite(env, code) {
  *   3) ID / 邮箱归属冲突 → 拒绝，不自动转移链接、不合并账号。
  *   4) 都未命中 → 必须先凭邀请注册。
  */
-async function findOauthUser(env, profile) {
+async function findOauthUser(env, profile, digest) {
   const puzzlecatId = String(profile.id || '').trim();
   if (!puzzlecatId || puzzlecatId.length > 128 || /[\u0000-\u001f\u007f]/.test(puzzlecatId)) {
     return { error: 'errors.oauthInvalidId' };
@@ -586,7 +586,38 @@ async function findOauthUser(env, profile) {
     return { error: 'errors.oauthAccountConflict' };
   }
 
-  return { error: 'errors.inviteRequired' };
+  if (!digest) return { error: 'errors.inviteRequired' };
+  if (!EMAIL_RE.test(email) || email.length > 100) return { error: 'errors.oauthNoEmail' };
+  const seed = usernameSeed(profile);
+  const nick = normalizeNickname(profile.nickname);
+  const stored = makeOauthOnlyPassword();
+  for (let n = 1; n <= 50; n++) {
+    const username = usernameCandidate(seed, n);
+    // 仅本次成功创建的新账号能消耗邀请码。授权期间被撤销或用掉的码不会建号。
+    const [inserted] = await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO users (username,password,nickname,role,email,puzzlecat_id)
+         SELECT ?,?,?,'user',?,? FROM registration_invites WHERE digest = ?
+           AND NOT EXISTS (SELECT 1 FROM users WHERE username = ? OR email = ? OR puzzlecat_id = ?)`
+      ).bind(username, stored, nick.error ? username : nick.value, email, puzzlecatId, digest, username, email, puzzlecatId),
+      env.DB.prepare(
+        `DELETE FROM registration_invites WHERE digest = ?
+           AND EXISTS (SELECT 1 FROM users WHERE puzzlecat_id = ? AND password = ?)`
+      ).bind(digest, puzzlecatId, stored)
+    ]);
+    if (inserted.meta.changes) {
+      const user = await env.DB.prepare(selectUser + ' WHERE id = ?').bind(inserted.meta.last_row_id).first();
+      return { user, created: true };
+    }
+    if (!await env.DB.prepare('SELECT id FROM registration_invites WHERE digest = ?').bind(digest).first()) {
+      return { error: 'errors.inviteRequired' };
+    }
+    if (await env.DB.prepare('SELECT id FROM users WHERE email = ? OR puzzlecat_id = ?').bind(email, puzzlecatId).first()) {
+      return { error: 'errors.oauthAccountConflict' };
+    }
+  }
+  return { error: 'errors.oauthAccountConflict' };
+
 }
 
 // 回跳页：302 回前端路由，把结果放在查询串里（?oauth=ok#/account）。
@@ -1077,7 +1108,7 @@ const app = {
     }
 
     // 1) 跳去 PuzzleCat 授权页。state 落 HttpOnly Cookie，回跳时逐字比对。
-    if (path === 'oauth/' + OAUTH_PROVIDER + '/start' && method === 'GET') {
+    if (path === 'oauth/' + OAUTH_PROVIDER + '/start' && (method === 'GET' || method === 'POST')) {
       if (!oauthConfigured(env)) return json({ error: t('errors.oauthNotConfigured') }, 503);
       const redirect = redirectUri(env, url.href);
       const callbackOrigin = new URL(redirect).origin;
@@ -1086,6 +1117,7 @@ const app = {
       // 是 host-only 的。所以如果用户从 www.caar.fun 进入、登记回调在 caar.fun，
       // 先把 start 请求规范化到回调所在 origin，再创建 state cookie，避免跨 host 回调丢 state。
       if (url.origin !== callbackOrigin) {
+        if (method === 'POST') return json({ error: t('errors.oauthNotConfigured') }, 503);
         const canonicalStart = new URL(url.pathname + url.search, callbackOrigin);
         return harden(new Response(null, {
           status: 302,
@@ -1094,7 +1126,18 @@ const app = {
       }
 
       const next = safeNext(url.searchParams.get('next'), '/account');
-      const state = randomState();
+      const state = (method === 'POST' ? 'join_' : '') + randomState();
+      if (method === 'POST') {
+        const body = await readBody(request);
+        const digest = await validInvite(env, body.invite);
+        if (!digest) return json({ error: t('errors.inviteRequired') }, 400);
+        // 邀请码不经过地址栏或 PuzzleCat，短期摘要只关联本次授权。
+        await env.SESSIONS.put('pzc-invite:' + state, digest, { expirationTtl: OAUTH_STATE_TTL });
+        const res = json({ url: authorizeUrl(env, { redirect, state }) });
+        res.headers.append('set-cookie', oauthStateCookie(state));
+        res.headers.append('set-cookie', oauthNextCookie(next));
+        return res;
+      }
       const res = new Response(null, {
         status: 302,
         headers: { location: authorizeUrl(env, { redirect, state }), 'cache-control': 'no-store' }
@@ -1157,7 +1200,10 @@ const app = {
         if (tokens && tokens.access_token) revokeToken(env, tokens.access_token).catch(() => {});
       }
 
-      const found = await findOauthUser(env, profile);
+      const key = 'pzc-invite:' + gotState;
+      const digest = gotState.startsWith('join_') ? await env.SESSIONS.get(key) : null;
+      if (digest) await env.SESSIONS.delete(key);
+      const found = await findOauthUser(env, profile, digest);
       if (found.error) {
         io.audit('auth.oauth.fail', {
           level: 'warn', status: 400, meta: { reason: 'account', code: found.error }
@@ -1183,7 +1229,7 @@ const app = {
       }
 
       const token = await createSession(env, row.id, row.session_version);
-      io.audit('auth.oauth.login', {
+      io.audit(found.created ? 'auth.oauth.register' : 'auth.oauth.login', {
         actor: row,
         status: 200,
         target_type: 'user',
