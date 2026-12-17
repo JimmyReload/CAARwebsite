@@ -42,6 +42,7 @@ export default function MemberView({ user }) {
   const [anns, setAnns] = useState((cached && cached.announcements) || [])
   const [conv, setConv] = useState((cached && cached.conv) || null)
   const [msgs, setMsgs] = useState(() => capMsgs((cached && cached.list) || []))
+  const [inbox, setInbox] = useState(false)
   const [content, setContent] = useState('')
   const [msg, setMsg] = useState('')
   const [loading, setLoading] = useState(!cached)
@@ -196,7 +197,11 @@ export default function MemberView({ user }) {
         <Link to="/news">{t('news.title')} →</Link>
         <Link to="/member/news">{t('news.memberTitle')} →</Link>
       </FolioHead>
-      <div className="spread">
+      <div className="member-switch">
+        <button type="button" aria-pressed={!inbox} onClick={() => setInbox(false)}>{t('member.noticeTab')}</button>
+        <button type="button" aria-pressed={inbox} onClick={() => setInbox(true)}>{t('member.mailTab')}</button>
+      </div>
+      <div className="spread" data-inbox={inbox}>
         <section className="panel-sec">
           <h2 className="panel-sec-title">{t('member.announcements')}</h2>
           {!loading && anns.length === 0 && <div className="notice-blank">

@@ -1,5 +1,4 @@
 import { FolioHead, FolioFoot } from './Folio'
-import { Print } from '../club/Prints'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api'
@@ -35,19 +34,22 @@ function timeAgo(s) {
 
 const STATUS_TONE = { running: 'running', ended: 'ended', upcoming: 'upcoming' }
 
-export function HuntCard({ hunt, pending, onToggle, printIndex = 0 }) {
+const finished = h => h.completedBy?.some(person => person?.me === true)
+
+export function HuntCard({ hunt, pending, onToggle }) {
   const [thumbFailed, setThumbFailed] = useState(false)
   const [completedExpanded, setCompletedExpanded] = useState(false)
   const hasThumb = hunt.thumb && !thumbFailed
   const status = STATUS_TONE[hunt.status] || ''
   const statusLabel = status ? t('hunts.status.' + status) : t('hunts.longTerm')
-  const shown = hunt.interested.slice(0, 5)
+  const [expanded, setExpanded] = useState(false)
+  const shown = expanded ? hunt.interested : hunt.interested.slice(0, 5)
   const rest = hunt.interested.length - shown.length
   const allCompletedNames = Array.isArray(hunt.completedBy) ? hunt.completedBy : []
   const completedNames = completedExpanded ? allCompletedNames : allCompletedNames.slice(0, 4)
   const completedNamesText = allCompletedNames.map((person) => person.name).filter(Boolean).join('、')
   // 完赛与参赛意向是独立状态。
-  const selfFinished = allCompletedNames.some((p) => p && p.me === true)
+  const selfFinished = finished(hunt)
 
   return (
     <article id={'hunt-' + hunt.id} className={'hunt' + (hunt.mine ? ' hunt--mine' : '') + (selfFinished ? ' hunt--done' : '') + (hunt.missing ? ' hunt--missing' : '')}>
@@ -58,7 +60,7 @@ export function HuntCard({ hunt, pending, onToggle, printIndex = 0 }) {
           </a>
         )}
         <span className={'hunt-badge' + (status ? ' hunt-badge--' + status : '')}>{statusLabel}</span>
-        {!hasThumb && <Print index={printIndex} />}
+        {selfFinished && <span className="clear-seal">{t('hunts.cleared')}</span>}
       </header>
 
       <div className="hunt-body">
@@ -74,7 +76,9 @@ export function HuntCard({ hunt, pending, onToggle, printIndex = 0 }) {
         </h3>
         <p className="hunt-date">{rangeText(hunt)}</p>
         {hunt.missing && <p className="hunt-note">{t('hunts.missing')}</p>}
-        {hunt.summary && <p className="hunt-summary">{hunt.summary}</p>}
+        {hunt.summary && (hunt.summary.length > 44
+          ? <details className="hunt-description"><summary>{t('hunts.details')}</summary><p className="hunt-summary">{hunt.summary}</p></details>
+          : <p className="hunt-summary">{hunt.summary}</p>)}
         {hunt.tags.length > 0 && (
           <div className="hunt-tags">{hunt.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
         )}
@@ -87,7 +91,11 @@ export function HuntCard({ hunt, pending, onToggle, printIndex = 0 }) {
               {p.me ? t('hunts.me') : p.name}
             </span>
           ))}
-          {rest > 0 && <span className="hunt-person hunt-person--more">{t('hunts.more', { n: rest })}</span>}
+          {hunt.interested.length > 5 && <button className="hunt-person hunt-completed__toggle" type="button"
+            aria-expanded={expanded} aria-label={expanded ? t('hunts.completedCollapse') : t('hunts.expandInterested',{n:rest})}
+            onClick={() => setExpanded(!expanded)}>
+            {expanded ? t('hunts.completedCollapse') : t('hunts.more',{n:rest})}
+          </button>}
         </div>
         {completedNames.length > 0 && (
           <p className="hunt-completed" title={t('hunts.completedBy', { names: completedNamesText })}>
@@ -125,7 +133,6 @@ export function HuntCard({ hunt, pending, onToggle, printIndex = 0 }) {
         >
           <span>{pending ? t('hunts.marking') : hunt.mine ? t('hunts.marked') : t('hunts.mark')}</span>
         </button>
-        {selfFinished && <span className="clear-seal">{t('hunts.cleared')}</span>}
         </div>
       </div>
     </article>
@@ -331,8 +338,9 @@ export default function HuntsView({ user, onNotifRead }) {
 
   const filtered = useMemo(() => {
     const key = q.trim().toLowerCase()
-    // 用完整列表的序号分配无封面插画，筛选时保持每场配图不变。
-    return data.list.map((hunt,index) => ({hunt,index})).filter(({hunt:h}) => {
+    return data.list.filter(h => {
+      if (filter === 'done' && !finished(h)) return false
+      if (filter === 'running' && h.status !== 'running') return false
       if (filter === 'mine' && !h.mine) return false
       if (filter === 'open' && h.status === 'ended') return false
       if (!key) return true
@@ -354,7 +362,9 @@ export default function HuntsView({ user, onNotifRead }) {
   const filters = [
     { key: 'all', label: t('hunts.filterAll'), n: data.list.length },
     { key: 'mine', label: t('hunts.filterMine'), n: data.mineCount },
-    { key: 'open', label: t('hunts.filterOpen'), n: data.list.filter((h) => h.status !== 'ended').length }
+    { key: 'open', label: t('hunts.filterOpen'), n: data.list.filter((h) => h.status !== 'ended').length },
+    { key: 'running', label: t('hunts.status.running'), n: data.list.filter(h => h.status === 'running').length },
+    { key: 'done', label: t('hunts.filterDone'), n: data.list.filter(finished).length }
   ]
 
   return (
@@ -410,7 +420,7 @@ export default function HuntsView({ user, onNotifRead }) {
               <button
                 key={f.key}
                 type="button"
-                className={'hunt-filter' + (filter === f.key ? ' on' : '')}
+                data-filter={f.key} className={'hunt-filter' + (filter === f.key ? ' on' : '')}
                 onClick={() => setFilter(f.key)}
                 aria-pressed={filter === f.key}
               >
@@ -435,8 +445,8 @@ export default function HuntsView({ user, onNotifRead }) {
         )}
 
         <div className="hunt-grid">
-          {filtered.map(({hunt,index}) => (
-            <HuntCard key={hunt.id} hunt={hunt} printIndex={index} pending={pending.has(hunt.id)} onToggle={toggle} />
+          {filtered.map((hunt) => (
+            <HuntCard key={hunt.id} hunt={hunt} pending={pending.has(hunt.id)} onToggle={toggle} />
           ))}
         </div>
       </section>

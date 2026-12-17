@@ -134,3 +134,91 @@ summary::-webkit-details-marker { display:none }
   :is(a,button)[aria-current],button[aria-pressed=true] { text-decoration:underline }
   :focus-visible { outline:3px solid Highlight }
 }
+
+/* 每节至少一屏，展开记录或问答时顺着正文增高。 */
+.club-home { --screen:calc(100dvh - var(--header)) }
+.club-home .welcome,.club-section.shell { min-height:var(--screen) }
+.club-section.shell { display:grid; align-content:center; padding-block:clamp(1.5rem,5dvh,5rem) }
+#members .roster article { padding:clamp(1.3rem,3.6dvh,2.75rem) }
+@media(min-width:48.01rem) {
+  .hero .cube-view { width:min(100%,max(20rem,100dvh - var(--header) - 18rem),45rem) }
+  .result-list article button { min-height:clamp(3.75rem,8.6dvh,6rem) }
+  .answers summary { min-height:clamp(4rem,9dvh,6.5rem) }
+}
+@media(max-width:48rem) {
+  .welcome .stage { padding-block:clamp(1rem,3dvh,2rem) .65rem }
+  .hero .cube-view { width:min(100%,max(12rem,100dvh - var(--header) - 30rem),25rem) }
+  .welcome .bulletin { padding-block:.15rem; margin-bottom:.45rem }
+  #members .meta-copy,#projects .meta-copy { margin-block:.65rem 1rem }
+  #members .roster article p { min-height:0; margin-bottom:.65rem }
+  #members .roster h3 { margin-top:.7rem; font-size:2.1rem }
+  #members .member-list button { min-height:4rem; padding-block:.4rem }
+  #projects .result-list button { padding-block:.8rem }
+}
+
+/* 成员区只让超长公告和消息历史独立滚动，保留输入框和导航。 */
+.member-switch { display:none }
+.folio.members { height:calc(100dvh - var(--header)); min-height:min-content; display:grid; grid-template-rows:auto minmax(15rem,1fr) auto }
+.members .folio-head { margin-bottom:1rem; padding-block:clamp(1rem,2.6dvh,2rem) }
+.members .folio-title h1 { font-size:2rem; margin:.38rem 0 }
+.members .folio-title p { font-size:.9rem }
+.members .spread { min-height:0; grid-template-rows:100%; align-items:stretch; gap:3vw }
+.members .panel-sec { display:flex; flex-direction:column; min-height:0; position:relative }
+.members .panel-sec-title { font-size:1.25rem; margin-bottom:.75rem }
+.members .mail-note { position:absolute; top:.15rem; right:0 }
+.members .notice-list { max-height:none; min-height:0; padding-right:0 }
+.members .chat { display:flex; flex-direction:column; min-height:0; flex:1 }
+.members .chat-box { min-height:0; max-height:none; flex:1; gap:.7rem; padding:.85rem }
+.members .chat-bubble { padding:.5rem .8rem }
+.members .chat-form { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; padding:.6rem; gap:.45rem }
+.members .chat-form textarea { resize:none; min-height:3.5rem; font-size:.93rem }
+.members .chat-form .auth-msg { grid-column:1/-1; grid-row:2 }
+.members .folio-foot { margin:0; padding-block:.6rem; gap:.4rem }
+.members .folio-foot::before { margin-top:0 }
+@media(max-width:65rem) { .members .mail-note { display:none } }
+@media(max-width:52rem) {
+  .folio.members { grid-template-rows:auto auto minmax(13rem,1fr) auto }
+  .members .folio-head { display:block; margin:0; padding-block:.75rem .35rem; border:none }
+  .members .folio-title :is(.kicker,p) { display:none }
+  .members .folio-title h1 { font-size:1.6rem }
+  .members .folio-head aside { max-width:none; gap:0 .8rem }
+  .members .folio-head .byline { font-size:.9rem; width:auto; margin:0 auto 0 0 }
+  .members .folio-head aside a { font-size:.8rem }
+  .member-switch { display:flex; gap:.35rem; margin-bottom:.85rem; background:var(--quiet); padding:.22rem; border-radius:.8rem }
+  .member-switch button { flex:1; min-height:2.75rem; font-weight:700; border-radius:.65rem }
+  .member-switch button[aria-pressed=true] { background:var(--ink); color:white }
+  .members [data-inbox=true] section:first-child,.members [data-inbox=false] section:last-child { display:none }
+  .members .panel-sec-title { font-size:1.05rem }
+  .members .chat-form .auth-btn { padding-inline:.75rem; font-size:.84rem }
+  .members .chat-form textarea { font-size:1rem; min-height:4rem }
+  .members .folio-foot { padding-block:.35rem }
+}
+
+@media(min-width:48.01rem) and (max-width:65rem) {
+  .welcome .stage { padding-block:1rem }
+}
+@media(max-width:48rem) {
+  .members .folio-head aside { align-items:center }
+  #projects .result-list article button { min-height:4.25rem; padding-block:.55rem; gap:.2rem .6rem }
+  #projects .record-actions { margin-top:.55rem }
+}
+@media(max-width:48rem) and (max-height:46rem) {
+  .club-section.shell { padding-block:1.1rem }
+  .welcome .stage { padding-block:.7rem .35rem }
+  .hero .cube-view { width:min(100%,max(9rem,100dvh - var(--header) - 28rem)) }
+  .hero .intro .kicker { margin-bottom:.6rem }
+  .hero .intro p,.hero .hero-actions { margin-top:.7rem }
+  .club-section h2 { margin-top:.48rem; font-size:1.62rem }
+  #about .facts { gap:.8rem; margin-top:0 }
+  #about .facts li { padding-top:.7rem; gap:.3rem }
+  #about .facts b { font-size:2rem }
+  #about,.roster { gap:.7rem }
+  #about .story-copy p { line-height:1.65 }
+  #members .roster article { padding:1rem 1.2rem }
+  #members .roster h3 { font-size:1.75rem; margin:.4rem 0 }
+  #members .roster article p { line-height:1.6; margin:.4rem 0 }
+  #members .member-list button { gap:.15rem; padding:.25rem 0 }
+  #projects .find { margin-top:.65rem }
+  #projects .result-list article button { min-height:3.7rem; padding-block:.35rem }
+  #projects .meta-copy,#members .meta-copy { margin:.5rem 0; line-height:1.5 }
+}
