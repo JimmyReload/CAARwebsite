@@ -6,6 +6,7 @@ import { t, eventLabel } from '../i18n'
 import { fmtDate, fmtDateTime } from '../time'
 import { readOverviewCache, writeOverviewCache, fetchOverview, currentEpoch } from '../panelCache'
 import AdminNewsView from './AdminNewsView'
+import ChatHistory from './ChatHistory'
 
 const tabArt = { dash: 'print', conv: 'post', ann: 'quill', news: 'paper', users: 'stamp', logs: 'book' }
 
@@ -434,15 +435,9 @@ export default function AdminView({ user }) {
           <button className="mini-btn" onClick={closeConv}>{t('admin.backToList')}</button>
           <h3 className="conv-title">{t('admin.conversationWith', { name: active.nickname || active.username, username: active.username })}</h3>
           <div className="chat chat--inadmin">
-            <div className="chat-box">
+            <ChatHistory messages={msgs} staff>
               {showMsgsLoading && <div className="chat-skel" aria-hidden="true"><i /><i /><i /></div>}
-              {msgs.map((m) => (
-                <div key={m.id} className={"chat-msg " + (m.direction === 'to_user' ? 'chat-msg--me' : 'chat-msg--staff')}>
-                  <div className="chat-bubble">{m.content}</div>
-                  <span className="chat-meta">{m.direction === 'to_user' ? t('member.staff') : m.sender_name + t('admin.roleMemberSuffix')} · {fmtDateTime(m.created_at)}</span>
-                </div>
-              ))}
-            </div>
+            </ChatHistory>
             <form onSubmit={doReply} className="chat-form">
               <textarea aria-label={t('admin.reply')} value={reply} onChange={(e) => setReply(e.target.value)} rows="2" maxLength="1000" placeholder={t('admin.replyPlaceholder')} required />
               <button className="auth-btn" disabled={sending}>{sending ? t('admin.replying') : t('admin.reply')}</button>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { Home, EditionHeader } from './Edition'
+import { Home as ClubHome, ClubHeader } from './club/Club'
 import AuthView, { OAUTH_ERROR_KEY } from './views/AuthView'
 import MemberView from './views/MemberView'
 import AdminView from './views/AdminView'
@@ -164,13 +164,13 @@ function IdentityPending() {
 /* 受保护页面统一入口：未就绪 → 加载中；没有本地身份 → 去登录。
    /me 失败时不再整页拦截：沿用浏览器里上一次确认过的身份继续渲染，后台静默重试。
    render(user) 仍按账号 key 挂载，账号一换就卸载旧实例。导出是为了让回归测试能断言行为。 */
-export function gate({ ready, user, children, render }) {
+export function gate({ ready, user, children, render, destination }) {
   if (!ready) return <IdentityPending />
-  if (!user) return <Navigate to="/login" replace />
+  if (!user) return <Navigate to="/login" replace state={{ destination }} />
   return render ? render(user) : children
 }
 
-export default function App() {
+export default function App({ Home = ClubHome, EditionHeader = ClubHeader }) {
   const { user, setUser, notifUnread, setNotifUnread, ready, verified, refresh, refreshOnVisible } = useUser()
   // OAuth 回跳：后端已经种好会话 Cookie，这里把用户态补上并清掉查询串
   useEffect(() => {
@@ -221,11 +221,11 @@ export default function App() {
           {/* key={user.id}：账号一换就强制卸载旧实例、用新实例重新初始化。
                只靠组件内的 useEffect 重置的话，切换后的首个 render 仍会短暂沿用
                A 的 state 渲染一帧；key 让这条窗口在渲染阶段就消失。 */}
-          <Route path="/hunts" element={gate({ ready, user, render: (user) => <HuntsView key={user.id} user={user} onNotifRead={() => setNotifUnread(0)} /> })} />
-          <Route path="/member" element={gate({ ready, user, render: (user) => <MemberView key={user.id} user={user} /> })} />
-          <Route path="/member/news" element={gate({ ready, user, render: (user) => <MemberNewsView key={user.id} /> })} />
+          <Route path="/hunts" element={gate({ ready, user, destination:'/hunts', render: (user) => <HuntsView key={user.id} user={user} onNotifRead={() => setNotifUnread(0)} /> })} />
+          <Route path="/member" element={gate({ ready, user, destination:'/member', render: (user) => <MemberView key={user.id} user={user} /> })} />
+          <Route path="/member/news" element={gate({ ready, user, destination:'/member/news', render: (user) => <MemberNewsView key={user.id} /> })} />
           <Route path="/admin" element={!ready ? <IdentityPending /> : !isStaff(user) ? <Navigate to="/login" replace /> : <AdminView key={user.id} user={user} />} />
-          <Route path="/account" element={gate({ ready, user, render: (user) => <AccountView key={user.id} user={user} setUser={setUser} /> })} />
+          <Route path="/account" element={gate({ ready, user, destination:'/account', render: (user) => <AccountView key={user.id} user={user} setUser={setUser} /> })} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </HashRouter>

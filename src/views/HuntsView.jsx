@@ -1,4 +1,5 @@
 import { FolioHead, FolioFoot } from './Folio'
+import { Print } from '../club/Prints'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api'
@@ -34,7 +35,7 @@ function timeAgo(s) {
 
 const STATUS_TONE = { running: 'running', ended: 'ended', upcoming: 'upcoming' }
 
-export function HuntCard({ hunt, pending, onToggle }) {
+export function HuntCard({ hunt, pending, onToggle, printIndex = 0 }) {
   const [thumbFailed, setThumbFailed] = useState(false)
   const [completedExpanded, setCompletedExpanded] = useState(false)
   const hasThumb = hunt.thumb && !thumbFailed
@@ -45,7 +46,7 @@ export function HuntCard({ hunt, pending, onToggle }) {
   const allCompletedNames = Array.isArray(hunt.completedBy) ? hunt.completedBy : []
   const completedNames = completedExpanded ? allCompletedNames : allCompletedNames.slice(0, 4)
   const completedNamesText = allCompletedNames.map((person) => person.name).filter(Boolean).join('、')
-  // 完赛名单里出现自己：整卡换绿底并盖通关印，和「我想参加」的黄底区分开
+  // 完赛与参赛意向是独立状态。
   const selfFinished = allCompletedNames.some((p) => p && p.me === true)
 
   return (
@@ -57,7 +58,7 @@ export function HuntCard({ hunt, pending, onToggle }) {
           </a>
         )}
         <span className={'hunt-badge' + (status ? ' hunt-badge--' + status : '')}>{statusLabel}</span>
-        {!hasThumb && <span className="ornament" aria-hidden="true" />}
+        {!hasThumb && <Print index={printIndex} />}
       </header>
 
       <div className="hunt-body">
@@ -122,10 +123,9 @@ export function HuntCard({ hunt, pending, onToggle }) {
           disabled={pending}
           onClick={() => onToggle(hunt)}
         >
-          {!pending && <img alt="" src={hunt.mine ? '/images/stamp-marked.webp' : '/images/stamp-join.webp'} />}
           <span>{pending ? t('hunts.marking') : hunt.mine ? t('hunts.marked') : t('hunts.mark')}</span>
         </button>
-        {selfFinished && <img className="clear-seal" src="/images/stamp-clear.webp" alt={t('hunts.cleared')} />}
+        {selfFinished && <span className="clear-seal">{t('hunts.cleared')}</span>}
         </div>
       </div>
     </article>
@@ -331,7 +331,8 @@ export default function HuntsView({ user, onNotifRead }) {
 
   const filtered = useMemo(() => {
     const key = q.trim().toLowerCase()
-    return data.list.filter((h) => {
+    // 用完整列表的序号分配无封面插画，筛选时保持每场配图不变。
+    return data.list.map((hunt,index) => ({hunt,index})).filter(({hunt:h}) => {
       if (filter === 'mine' && !h.mine) return false
       if (filter === 'open' && h.status === 'ended') return false
       if (!key) return true
@@ -434,8 +435,8 @@ export default function HuntsView({ user, onNotifRead }) {
         )}
 
         <div className="hunt-grid">
-          {filtered.map((h) => (
-            <HuntCard key={h.id} hunt={h} pending={pending.has(h.id)} onToggle={toggle} />
+          {filtered.map(({hunt,index}) => (
+            <HuntCard key={hunt.id} hunt={hunt} printIndex={index} pending={pending.has(hunt.id)} onToggle={toggle} />
           ))}
         </div>
       </section>

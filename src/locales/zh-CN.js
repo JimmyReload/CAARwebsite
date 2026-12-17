@@ -9,7 +9,10 @@
    不由发言人数推算群人数，不将玩笑、自评或计划写成已发生的事实。
    ========================================================== */
 
+import club from './club.js'
+
 export default {
+  club,
   /* ---------- 通用 ---------- */
   common: {
     backHome: '← 回到头版',
@@ -106,7 +109,7 @@ export default {
     account: { number: '07', english: 'MY ACCOUNT', title: '个人主页', lead: '名单上写什么名字，由你决定。这里也能查看账号身份、更换密码或退出登录。' },
     admin: { number: '08', english: 'EDITORIAL DESK', title: '管理后台' },
     join: '填写入会问卷',
-    dispatch: '赛场手记', club: '翻比赛簿',
+    dispatch: '赛场手记', club: '查看赛事记录',
     pitch: '给编辑部来稿', published: '近期刊登', noPosts: '暂无已刊来稿，先读三则赛场手记。',
     notes: [
       { date: '2026.12.11', title: '先招人，再报喜', text: '晚上七点十分，Tom 还在给《生命中的游戏》找最后一位队友。八点二十七分，他说电脑黑屏了。两分钟后，队友说过了。他问「我错过了啥」。直到深夜十一点五十八分，他才在总群报喜，说这是 CAAR 首次拿到 hunt 冠军。那时，第二天的招募已经发出去了。' },
@@ -114,7 +117,7 @@ export default {
       { date: '2026.08.23', title: '观光队究竟要逛到哪儿？', text: 'CCBC17 赛后，大家聊起二队。ytyn 记得组队表里写的是「只为看看题」。另一位队友说，自己理解的观光，至少也得完赛。Tom 一听，照这个标准，「那一队也是观光队」。' },
     ],
     marked: '我已标记', participants: '意向人数', events: '赛事数量',
-    noFeed: '赛事列表还没取到，稍后请再刷新一次。历届成绩可在比赛簿查阅。',
+    noFeed: '赛事列表还没取到，稍后请再刷新一次。也可以先看看历届成绩。',
     mailNote: '与管理员单独通信', noticeHint: '比赛的组队消息也可以从赛事名单里找。看看有没有队友和你选了同一场。',
     signature: '我的署名', profile: '账号登记簿',
     tips: '投稿提示', tipText: '从一条消息写起也行。比如「我还在算牌呢」。要写解法，先在开头提醒读者有剧透。',
@@ -154,7 +157,7 @@ export default {
   about: {
     image: '/images/caar-seal.webp',
     intro: [
-      '我们是中不正协，凑在一起打 puzzle hunt 的一群人。群里有人问「这是个什么协」，Tom 回了一句「中国不正常推理协会」。',
+      '我们是中不正协，凑在一起打 puzzle hunt 的一群人。群里有人问「这是个什么协」，Tom 回了一句「不正常推理协会」。',
       '至于 CAAR 这四个字母，搭网站的两位还专门对过一次答案。2026 年 8 月 26 日晚，177 问起 CAAR，Tom 让他回忆一下自家域名。177 想起来了，域名正是他自己搭的。',
       'Tom 写的是 China Association of Abnormal Reasoning。177 一直按中文语序翻，拿出来的两个版本，首字母都凑不出 CAAR。两人又研究了一会儿 CARA。到晚上十点五十五分，Tom 说：「我突然觉得caar还是很顺眼的」。',
       '同一晚，他们还在给网站找历届成绩。翻出四场，算上蛇蛇才五场。177 说「感觉打了好久了」。有人提醒还有复旦那场。找不到群，再找，原来复用了 REXEI 的群。',
@@ -171,7 +174,7 @@ export default {
     {
       title: '生命中的游戏 · 第 1 名',
       desc: '23:49，Tom 在总群放了一条招募。九分钟后，他想起还有件事没说。按他的报喜，这是 CAAR 第一次拿下一个 hunt 的冠军。',
-      tag: '首次夺冠', year: '2026.12.11',
+      tag: '夺冠', year: '2026.12.11',
     },
     {
       title: '没有标题 2',
@@ -295,7 +298,7 @@ export default {
     nicknameLabel: '队友怎么称呼你（可不填）',
     nicknamePlaceholder: '留空时使用用户名',
     usernameLabel: '站内用户名',
-    usernamePlaceholder: '汉字、字母、数字或下划线',
+    usernamePlaceholder: '汉字、字母、数字、_',
     usernameLength: '（2 至 20 位）',
     loginName: '注册时填写的用户名',
     passwordLabel: '站内密码',
@@ -358,7 +361,7 @@ export default {
     refresh: '刷新赛讯',
     updatedAt: '最近同步　{time}',
     loading: '正在整理赛讯…',
-    searchPlaceholder: '按比赛名、标签或作者查找',
+    searchPlaceholder: '比赛名、标签或作者',
     filterAll: '全部赛事',
     filterMine: '已标记',
     filterOpen: '尚未结束',
@@ -409,7 +412,7 @@ export default {
     total: '已刊 {n} 篇', previous: '往前翻', next: '往后翻', loading: '正在取稿…',
     memberKicker: 'MEMBER CONTRIBUTIONS', memberTitle: '会员投稿', newSubmission: '开始写稿', editSubmission: '按审核意见修订',
     titleLabel: '稿件标题，限 100 字', summaryLabel: '导读（选填，限 280 字）', contentLabel: '文章内容',
-    coverLabel: '封面图（选填）', coverHint: '会放在新闻列表卡片顶端，建议 16:9 横图，PNG / JPEG / WebP，不超过 2 MB。',
+    coverLabel: '封面图（选填）', coverHint: '建议使用 16:9 横图，支持 PNG、JPEG 和 WebP，最大 2 MB。',
     coverChoose: '选择封面', coverReplace: '更换封面', coverRemove: '撤下封面', coverUploading: '封面正在上传…',
     coverTooBig: '封面图不能超过 2 MB。', coverBadType: '封面图只支持 PNG、JPEG 或 WebP。',
     editorPlaceholder: '还记得群里第一条报喜的消息吗？', editorHelp: '选中文字即可排版或加链接。粘贴时只保留编辑器能识别的格式。',

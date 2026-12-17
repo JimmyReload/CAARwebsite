@@ -1,4 +1,6 @@
-import { Byline, Engraving, FolioHead, FolioFoot } from './Folio'
+import { Byline, FolioHead, FolioFoot } from './Folio'
+import { Star } from '../club/Marks'
+import { Print } from '../club/Prints'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import api from '../api'
@@ -10,9 +12,9 @@ function ArticleCard({ article }) {
   return (
     <article className={article.coverUrl ? 'news-card news-card--cover' : 'news-card'}>
       {article.coverUrl && (
-        <div className="news-card-cover">
+        <Link className="news-card-cover" to={'/news/' + article.id} aria-label={article.title} tabIndex={-1}>
           <img src={article.coverUrl} alt="" loading="lazy" decoding="async" />
-        </div>
+        </Link>
       )}
       <div className="news-card-body">
         <div className="news-card-meta"><span>{article.author_name || t('news.author')}</span><time>{fmtDateTime(article.published_at)}</time></div>
@@ -33,6 +35,7 @@ export default function NewsView() {
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let alive = true
@@ -51,7 +54,7 @@ export default function NewsView() {
         .finally(() => { if (alive) setLoading(false) })
     }
     return () => { alive = false }
-  }, [id, page])
+  }, [id, page, attempt])
 
   return (
     <main className="folio press">
@@ -63,7 +66,9 @@ export default function NewsView() {
         <Link to="/news">← {t('news.back')}</Link><span>03　/　{t('news.detailTitle')}</span>
       </div>}
 
-      {error && <p className="auth-msg news-message" role="alert">{error}</p>}
+      {error && <div className="auth-msg news-message" role="alert">{error}
+        <button className="mini-btn" onClick={() => setAttempt(n => n + 1)}>{t('club.retry')}</button>
+      </div>}
       {loading && <div className="news-grid" aria-label={t('news.loading')}>{[1, 2, 3].map((x) => <div className="news-skeleton" key={x} />)}</div>}
 
       {id && !loading && article && (
@@ -73,7 +78,7 @@ export default function NewsView() {
           {article.summary && <p className="news-article-summary">{article.summary}</p>}
           {article.coverUrl && <img className="news-article-cover" src={article.coverUrl} alt="" decoding="async" />}
           <NewsContent value={article.content} />
-          <div className="article-end"><Engraving name="book" /></div>
+          <div className="article-end"><Star/></div>
         </article>
       )}
       {id && !loading && !article && !error && <p className="news-empty">{t('news.notFound')}</p>}
@@ -95,7 +100,8 @@ export default function NewsView() {
       </>}
       {!id && page === 1 && <section className="notebook">
         <header><h2>{t('folio.dispatch')}</h2><Link to="/#projects">{t('folio.club')} →</Link></header>
-        <div>{t('folio.notes').map(note => <article key={note.date}>
+        <div>{t('folio.notes').map((note,i) => <article key={note.date}>
+          <Print index={i}/>
           <Byline>{note.date}</Byline>
           <h3>{note.title}</h3><p>{note.text}</p>
         </article>)}</div>

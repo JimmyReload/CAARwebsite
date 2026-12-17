@@ -1,0 +1,125 @@
+/* Common page frame and form controls. Long names and server messages may wrap. */
+.folio {
+  --space:clamp(1.4rem,3vw,3rem);
+  --gap:clamp(1.18rem,2vw,2rem);
+  --radius:1rem;
+  --good:#17623f;
+  --bad:#a92e21;
+  width:min(var(--max),100% - var(--gutter) * 2);
+  min-height:calc(100svh - var(--header));
+  margin-inline:auto;
+  display:flex;
+  flex-direction:column;
+  overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;
+  accent-color:var(--ink);
+}
+.folio :where(section,article,header,div,aside,form,label,span,button) { min-width:0 }
+.club-print { width:100%; background:var(--signal); color:var(--ink) }
+.club-print.plate-1 { background:#e7e6df }
+.club-print.plate-2 { background:var(--ink); color:var(--paper) }
+.folio-head {
+  display:flex; align-items:center; justify-content:space-between; gap:var(--space);
+  padding-block:clamp(2.4rem,4vw,4rem) var(--space);
+  margin-bottom:var(--gap); border-bottom:1px solid var(--edge);
+}
+.folio-title { flex:1 }
+.folio-title h1,.auth-card h1,.news-article-title {
+  margin:.7rem 0; line-height:1.22; font-weight:900; letter-spacing:-.048em;
+  font-size:clamp(2rem,3.65vw,4rem);
+}
+.folio-title p,.auth-sub { color:var(--muted); line-height:1.82; max-width:39em; text-wrap:pretty }
+.folio-head aside { max-width:36%; font-size:.92rem }
+.folio-head aside p { line-height:1.8; color:var(--muted) }
+.folio-head aside a:not(.print-link),.article-nav a,.news-read-more,.notebook header a,
+.notice-blank a,.no-feed a,.desk-index button,.auth-alt a,.folio-foot :is(a,button) {
+  font-weight:650; min-height:2.75rem; display:inline-flex; align-items:center; gap:.42rem;
+}
+.folio :is(a:not(.print-link,.mini-btn),.desk-index button,.folio-foot button):hover { color:var(--link) }
+.folio-foot {
+  margin-top:auto; padding-block:1.4rem; display:grid; grid-template-columns:1fr auto 1fr;
+  align-items:center; gap:1rem; color:var(--muted); font-size:.88rem;
+}
+.folio-foot::before { content:''; grid-column:1/-1; height:1px; background:var(--edge); margin-top:.8rem }
+.folio-foot a { justify-self:start }
+.folio-foot .star { width:1.7rem; transition:transform .55s }
+.folio-foot:hover .star { transform:rotate(90deg) }
+.folio-foot button { justify-self:end }
+.folio-foot button svg { transform:rotate(-90deg) }
+.byline,.acct-note,.auth-note,.msg-date,.rich-editor-help,.mail-note,.chat-meta,.news-review-meta,.notif-time,.notif-more {
+  font-size:.86rem; line-height:1.75; color:var(--muted);
+}
+.byline { color:var(--ink); font-weight:700 }
+.auth-note,.acct-note,.rich-editor-help { margin-top:.52rem }
+.auth-msg,.panel-empty,.no-feed,.press-empty,.news-empty {
+  padding:1rem 1.15rem; border-radius:.72rem; background:var(--quiet);
+  font-size:.93rem; color:var(--muted); line-height:1.72;
+}
+.panel-empty { margin-block:.85rem }
+.auth-msg { color:var(--bad); background:#ffe6df; white-space:pre-line; font-weight:600; margin-block:.9rem }
+.auth-msg--ok { background:#ddf2e5; color:var(--good) }
+:is(.msg-form,.auth-form,.chat-form) .auth-msg { margin:0 }
+.auth-form,.msg-form,.folio .field,.folio label:not(.check),.news-cover-field,.news-review-label {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:.44rem;
+}
+.folio :is(label,.news-cover-label,.rich-editor-label) { font-weight:650; font-size:.91rem; line-height:1.6 }
+.folio :is(.msg-form,.auth-form) { gap:1.18rem }
+.folio :is(input:not([type=checkbox],[type=file]),textarea,select),.rich-editor-input {
+  border:1px solid #c9cbc7; border-radius:.65rem; background:#fff;
+  font:400 1rem/1.55 var(--font); padding:.76rem .95rem; width:100%; min-height:3rem;
+  transition:border-color .15s, box-shadow .15s;
+}
+.folio :is(input:not([type=checkbox]),textarea,select,.rich-editor-input):hover { border-color:#969994 }
+.folio :is(input:not([type=checkbox]),textarea,select,.rich-editor-input):focus {
+  border-color:var(--ink); outline:2px solid var(--ink); outline-offset:0;
+}
+.folio :is(input,textarea,select):disabled { background:var(--quiet); opacity:.7; cursor:not-allowed }
+.folio :is(input,textarea)::placeholder { color:#6a6e71; opacity:1 }
+.folio textarea { resize:vertical; max-height:60vh; min-height:5.4rem }
+.folio :where(button,a,input,label,textarea,select,[contenteditable]) { scroll-margin-block:1rem }
+.btn-row,.code-row,.admin-tabs,.hunt-filters,.hunt-bar,.article-nav,.news-pagination,.acct-logout,.admin-row,
+.search-bar,.log-filter,.notif-head,.news-admin-heading,.admin-news-row-head,.member-news-row-head {
+  display:flex; align-items:center; flex-wrap:wrap; gap:.65rem;
+}
+.article-nav,.news-pagination,.acct-logout,.admin-row,.news-admin-heading,.admin-news-row-head,.member-news-row-head { justify-content:space-between }
+.article-nav { font-size:.9rem; padding-block:1.2rem; border-bottom:1px solid var(--edge) }
+.code-row { display:grid; grid-template-columns:minmax(0,1fr) auto }
+.code-row .mini-btn { border-radius:.62rem; min-height:100%; padding:.55rem .95rem; font-size:.86rem }
+.folio .check { display:inline-flex; gap:.55rem; align-items:center; min-height:2.75rem; cursor:pointer }
+.check input { margin:0; width:1.1rem; height:1.1rem }
+.mini-btn,.auth-btn,.print-link,.auth-oauth,.admin-tabs button,.hunt-filter,.hunt-toggle,.rich-editor-tool {
+  display:inline-flex; align-items:center; justify-content:center; gap:.45rem; padding:.56rem 1rem;
+  min-height:2.75rem; border-radius:3rem; line-height:1.35; text-align:center;
+  font-size:.9rem; font-weight:650; border:1px solid #bcbfba;
+}
+.auth-btn,.print-link,.hunt-toggle {
+  min-height:3rem; border-color:transparent; padding:.7rem 1.5rem;
+  background:var(--ink); color:white; font-size:.96rem;
+}
+.auth-btn:enabled:hover,.print-link:hover,.hunt-toggle:enabled:hover { background:#393b3c }
+.mini-btn--danger { color:var(--bad); border-color:#e0b3a8 }
+.mini-btn:enabled:hover,a.mini-btn:hover,.auth-oauth:enabled:hover,.rich-editor-tool:enabled:hover,.rich-editor-tool[aria-pressed=true],
+:is(.admin-tabs button,.hunt-filter):is(.on,:enabled:hover) {
+  color:white; background:var(--ink); border-color:var(--ink);
+}
+.mini-btn--danger:enabled:hover { color:white; background:var(--bad); border-color:var(--bad) }
+.auth-btn:disabled,.hunt-toggle:disabled { cursor:wait }
+.folio .msg-form > .auth-btn { justify-self:start }
+@media (max-width:48rem) {
+  .folio-head { flex-direction:column; align-items:stretch; gap:1.1rem; padding-block:2rem 1.45rem }
+  .folio-title h1,.auth-card h1 { font-size:2rem; margin:.58rem 0 }
+  .folio-title p,.auth-sub { font-size:.92rem; line-height:1.75 }
+  .folio-head aside { max-width:none }
+  .folio-foot { font-size:.82rem; padding-block:1rem; gap:.6rem }
+  .folio-foot .star { width:1.3rem }
+  .folio :is(.msg-form,.auth-form) { gap:1rem }
+  .folio .msg-form > .auth-btn { justify-self:stretch }
+  .btn-row { gap:.5rem }
+  .mini-btn,.auth-btn,.admin-tabs button,.hunt-filter { padding-inline:.9rem }
+  .code-row .mini-btn { font-size:.81rem; padding-inline:.72rem }
+  .folio input[autocomplete=one-time-code] { padding-inline:.68rem }
+}
+@media(max-width:22rem) {
+  .code-row { grid-template-columns:minmax(0,1fr) }
+  .folio-foot { gap:.32rem }
+}

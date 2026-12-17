@@ -1,6 +1,7 @@
 import { Caption, Engraving, FolioTitle, FolioFoot } from './Folio'
+import { Icon } from '../club/Marks'
 import { useEffect, useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useLocation, useNavigate, Link } from 'react-router-dom'
 import api from '../api'
 import { t } from '../i18n'
 
@@ -17,6 +18,9 @@ const OAUTH_ERRORS = {
 
 /* App 与 AuthView 之间传错误码的键：App 处理完 ?oauth= 后写进来，AuthView 取一次即清 */
 export const OAUTH_ERROR_KEY = 'caar:oauth-error:v1'
+const destinations = new Map([
+  ['/member', 'member'], ['/member/news', 'compose'], ['/hunts', 'hunts'], ['/account', 'account'],
+])
 
 export default function AuthView({ mode, onLogin }) {
   const isLogin = mode === 'login'
@@ -34,6 +38,8 @@ export default function AuthView({ mode, onLogin }) {
   // null = 还没问出来（先不显示按钮，避免"点了才知道没配"）
   const [oauthReady, setOauthReady] = useState(null)
   const nav = useNavigate()
+  const { state } = useLocation()
+  const destination = destinations.has(state?.destination) ? state.destination : null
 
   /* OAuth 失败时 App 把错误码放进 sessionStorage 再跳到这里：取一次即清，
      刷新页面不会重复弹同一个错误 */
@@ -55,7 +61,7 @@ export default function AuthView({ mode, onLogin }) {
 
   const startOauth = () => {
     // 整页跳转（不是 fetch）：授权页在别的域，必须让浏览器自己过去
-    window.location.href = '/api/oauth/puzzlecat/start?next=' + encodeURIComponent('/account')
+    window.location.href = '/api/oauth/puzzlecat/start?next=' + encodeURIComponent(destination || '/account')
   }
 
   /* 验证码重发倒计时 */
@@ -90,7 +96,8 @@ export default function AuthView({ mode, onLogin }) {
       const d = await api(isLogin ? '/login' : '/register', { method: 'POST', body })
       if (isLogin) {
         if (onLogin) onLogin(d.user)
-        nav(d.user && (d.user.role === 'admin' || d.user.role === 'superadmin') ? '/admin' : '/member')
+        const staff = d.user && (d.user.role === 'admin' || d.user.role === 'superadmin')
+        nav(destination || (staff ? '/admin' : '/member'), { replace:true })
       } else { setMsg(t('auth.registerOk')); setPassword(''); setCode('') }
     } catch (err) { setMsg(err.message) } finally { setBusy(false) }
   }
@@ -104,7 +111,9 @@ export default function AuthView({ mode, onLogin }) {
         </figure>
         <div className="auth-card">
           <FolioTitle section={isLogin ? 'login' : 'register'} />
-          <p className="auth-sub">{isLogin ? t('auth.loginSub') : t('auth.registerSub')}</p>
+          <p className="auth-sub">{!isLogin ? t('auth.registerSub') : destination
+            ? t('club.afterLogin', { page: t('folio.' + destinations.get(destination) + '.title') })
+            : t('auth.loginSub')}</p>
           {oauthReady && (
             <>
               <button type="button" className="auth-oauth" onClick={startOauth}>
@@ -146,13 +155,15 @@ export default function AuthView({ mode, onLogin }) {
               </>
             )}
             {msg && <p role={msg === t('auth.registerOk') ? 'status' : 'alert'} className={"auth-msg " + (msg === t('auth.registerOk') ? 'auth-msg--ok' : '')}>{msg}</p>}
-            <button className="auth-btn" disabled={busy}>{busy ? t('auth.busy') : (isLogin ? t('auth.login') : t('auth.register'))}</button>
+            <button className="auth-btn" disabled={busy}>{busy ? t('auth.busy') : (isLogin ? t('auth.login') : t('auth.register'))}
+              {!busy && <Icon name="arrow" size={18}/>}
+            </button>
           </form>
           <p className="auth-alt">
             {isLogin ? (
-              <span>{t('auth.noAccount')}<Link to="/register">{t('auth.goRegister')}</Link></span>
+              <span>{t('auth.noAccount')}<Link to="/register" state={{ destination }}>{t('auth.goRegister')}</Link></span>
             ) : (
-              <span>{t('auth.hasAccount')}<Link to="/login">{t('auth.goLogin')}</Link></span>
+              <span>{t('auth.hasAccount')}<Link to="/login" state={{ destination }}>{t('auth.goLogin')}</Link></span>
             )}
             <Link to="/#contact">{t('folio.join')} ↗</Link>
           </p>

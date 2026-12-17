@@ -1,0 +1,89 @@
+.access-spread {
+  width:min(100%,76rem); flex:1; display:grid; grid-template-columns:minmax(0,.95fr) minmax(0,1fr);
+  gap:clamp(3rem,7vw,7.6rem); align-items:center; margin:auto; padding:var(--space) 0 0;
+}
+.access-spread figure { position:relative; isolation:isolate; align-self:stretch; display:grid; place-items:center }
+.access-spread figure::before {
+  content:''; position:absolute; inset:-4% -12%; z-index:-1; pointer-events:none;
+  background:radial-gradient(#bdbeb9 1px,transparent 1.2px) center / 1.23rem 1.23rem;
+  mask-image:radial-gradient(ellipse closest-side, black 58%,transparent 100%);
+}
+.mural { width:min(95%,33rem); aspect-ratio:1; container-type:inline-size; transform:rotate(-8deg) }
+.mural>div {
+  display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); gap:1.6%;
+  height:100%; filter:drop-shadow(0 1.3rem 1.28rem #2626241b);
+}
+.mural span {
+  display:grid; place-items:center; border-radius:3.2cqw; position:relative;
+  background:#e7e7e2; box-shadow:inset 0 -1.6cqw 0 #18191b24,inset 0 .25cqw 0 #ffffff55;
+  transition:transform .4s ease-out;
+}
+.mural svg,.mural span::before { width:65%; height:auto; margin-bottom:1.6cqw; transition:transform .55s ease-out }
+.mural span::before { content:''; aspect-ratio:1 }
+.mural span:has(svg)::before { display:none }
+.mural .screen,.mural .face,.mural .arrows { background:var(--signal); color:var(--ink) }
+.mural .screen .star { color:var(--paper) }
+.mural .face svg { width:55% }
+.mural .type,.mural .ring-print,.mural .waves { background:var(--ink); color:var(--paper) }
+.mural .type svg { width:78% }
+.mural .arrows svg { width:70%; stroke-width:3.7; stroke-linecap:butt; stroke-linejoin:miter }
+.mural .studs::before { background:radial-gradient(circle,#1c1c1c 19%,transparent 22%) 0 0/20% 20% }
+.mural .checks::before { background:conic-gradient(black 25%,transparent 25% 50%,black 50% 75%,transparent 75%) 0 0/40% 40% }
+.mural .waves::before { background:repeating-radial-gradient(closest-side,#ededeb 0 7%,transparent 9% 14%); border-radius:50% }
+.mural .stripe-print::before { background:repeating-linear-gradient(-60deg,var(--ink) 0 10%,transparent 10% 19%) }
+.mural .ring-print::before { border:4.2cqw solid var(--signal); border-radius:50% }
+.mural.book { transform:rotate(7deg) }
+.mural.book .screen { grid-column:3; grid-row:3 }
+.mural.book .ring-print { grid-column:1; grid-row:1 }
+.mural.book .arrows { background:var(--paper) }
+.mural.book .checks { background:var(--signal) }
+@media (hover:hover) {
+  .mural:hover .screen .star { transform:rotate(90deg) }
+  .mural:hover .ring-print::before { transform:scale(.8) }
+  .mural:hover .arrows svg { transform:translate(5%,-5%) }
+  .mural span:hover { transform:translateY(-5%) }
+}
+.auth-card { width:min(100%,28.5rem); justify-self:center; animation:arrive .32s both }
+.auth-card:has(.register-form) { width:100% }
+.auth-card h1 { font-size:clamp(2.15rem,3.7vw,3.55rem) }
+.auth-card .auth-form { margin:1.55rem 0 .65rem; gap:1rem }
+.auth-card .auth-btn,.auth-oauth { width:100%; min-height:3.2rem; font-size:1rem }
+.auth-card .auth-btn { margin-top:.3rem; background:var(--signal); color:var(--ink) }
+.auth-card .auth-btn:hover:enabled { background:#ff703e; color:var(--ink) }
+.auth-btn svg { transition:transform .2s }
+.auth-btn:hover svg { transform:translateX(.22rem) }
+.auth-alt { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:0 .75rem; font-size:.9rem; color:var(--muted) }
+.auth-alt a { color:var(--ink) }
+.auth-oauth { margin-top:1.32rem; gap:.85rem; background:white }
+.auth-oauth-mark { font:700 .9rem var(--mono); padding:.32rem .42rem; border-radius:.38rem; background:var(--ink); color:white }
+.auth-oauth:hover .auth-oauth-mark { background:white; color:var(--ink) }
+.auth-divider { display:flex; align-items:center; gap:1rem; margin-top:1rem; font-size:.82rem; color:var(--muted) }
+.auth-divider::before,.auth-divider::after { content:''; height:1px; background:var(--edge); flex:1 }
+.auth-divider+.auth-form { margin-top:1rem }
+.auth-note--foot { border-top:1px solid var(--edge); padding-top:.9rem }
+.auth-form.register-form { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.register-form :is(.auth-msg,.auth-btn,.field,.auth-note) { grid-column:1/-1 }
+.register-form .auth-note { margin-top:-.45rem }
+.folio .register-form input { padding-inline:.76rem }
+@media(max-width:70rem) {
+  .access-spread { gap:2.4rem; grid-template-columns:minmax(0,.88fr) minmax(0,1fr) }
+  .access-spread:has(.register-form) { grid-template-columns:minmax(0,.82fr) minmax(27rem,1.18fr) }
+  .auth-form.register-form { gap:.85rem }
+}
+@media(max-width:54rem) {
+  .access-spread,.access-spread:has(.register-form) { grid-template-columns:1fr; padding-top:2.5rem; gap:0; max-width:31rem; position:relative; flex:none }
+  .auth-card { width:100% }
+  .access-spread figure { position:absolute; right:.65rem; width:5rem; top:2.5rem; pointer-events:none }
+  .access-spread figure::before { display:none }
+  .access-spread .mural { width:100% }
+  .mural>div { filter:none }
+  .auth-sub { margin-top:1.3rem }
+}
+@media(max-width:32rem) {
+  .access-spread { padding-top:2rem }
+  .access-spread figure { width:4.1rem; top:2.2rem }
+  .auth-form.register-form { grid-template-columns:100% }
+  .auth-card .auth-form { margin-top:1.24rem }
+  .auth-alt { font-size:.82rem }
+  .auth-card h1 { font-size:2.04rem }
+}

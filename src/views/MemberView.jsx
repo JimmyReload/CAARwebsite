@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api'
 import { t } from '../i18n'
-import { fmtDate, fmtDateTime } from '../time'
+import { fmtDate } from '../time'
+import ChatHistory from './ChatHistory'
 import { readInboxCache, writeInboxCache, fetchInbox } from '../panelCache'
 
 /* 私信轮询间隔：10 秒。页面切到后台时暂停，切回来立即补一次 */
@@ -46,7 +47,6 @@ export default function MemberView({ user }) {
   const [loading, setLoading] = useState(!cached)
   const [showLoading, setShowLoading] = useState(false)
   const [sending, setSending] = useState(false)
-  const boxRef = useRef(null)
   const msgsRef = useRef(msgs)
   const annsRef = useRef(anns)
   const convRef = useRef(conv)
@@ -85,11 +85,6 @@ export default function MemberView({ user }) {
     setMsg('')
   }, [userId])
 
-  const scrollDown = () => {
-    const box = boxRef.current
-    if (box) box.scrollTop = box.scrollHeight
-  }
-
   /* 本地状态回写缓存，下次进面板/刷新时首屏仍是最新的 */
   const persist = (next) => {
     writeInboxCache(userId, {
@@ -117,7 +112,6 @@ export default function MemberView({ user }) {
         setMsgs(merged)
         lastIdRef.current = merged.length ? merged[merged.length - 1].id : 0
         markInboxRead(d.list || []).catch(() => {})
-        scrollDown()
       })
       .catch((err) => {
         if (alive && gen === genRef.current) setMsg(String(err.message))
@@ -156,7 +150,6 @@ export default function MemberView({ user }) {
           lastIdRef.current = Math.max(lastIdRef.current, d.list[d.list.length - 1].id)
           persist({ list: merged })
           markInboxRead(d.list).catch(() => {})
-          scrollDown()
         }
       } catch { /* 网络抖动下一轮再试 */ }
     }
@@ -187,7 +180,6 @@ export default function MemberView({ user }) {
         persist({ list: merged })
       }
       if (r.conv_id) setConv((c) => c || { id: r.conv_id })
-      scrollDown()
     } catch (err) {
       setMsg(err.message)
       setContent(text)
@@ -227,16 +219,10 @@ export default function MemberView({ user }) {
           <h2 className="panel-sec-title">{t('member.inbox')}</h2>
           <span className="mail-note">{t('folio.mailNote')}</span>
           <div className="chat">
-            <div className="chat-box" ref={boxRef}>
+            <ChatHistory messages={msgs}>
               {showLoading && msgs.length === 0 && <div className="chat-skel" aria-hidden="true"><i /><i /><i /></div>}
               {!loading && !conv && msgs.length === 0 && <p className="panel-empty">{t('member.inboxEmpty')}</p>}
-              {msgs.map((m) => (
-                <div key={m.id} className={"chat-msg " + (m.direction === 'to_staff' ? 'chat-msg--me' : 'chat-msg--staff')}>
-                  <div className="chat-bubble">{m.content}</div>
-                  <span className="chat-meta">{m.direction === 'to_staff' ? t('member.me') : t('member.staff')} · {fmtDateTime(m.created_at)}</span>
-                </div>
-              ))}
-            </div>
+            </ChatHistory>
             <form onSubmit={send} className="chat-form">
               <textarea aria-label={t('member.inbox')} value={content} onChange={(e) => setContent(e.target.value)} rows="2" maxLength="1000" placeholder={t('member.messagePlaceholder')} required />
               {msg && <p className="auth-msg" role="alert">{msg}</p>}

@@ -1,0 +1,7 @@
+// Vector masters shared by the masthead and the screen-printed puzzle pieces.
+export const emblem = 'M16 0 30.3 8.15 23.1 12.3 16 8.2 8.9 12.3 8.9 20.5 16 24.6 30.3 16.4 30.3 24.6 16 32.8 1.7 24.6 1.7 8.2Z'
+export const insert = 'M16 12.3 23.1 16.4 16 20.5 12.45 18.45 12.45 14.35Z'
+const c = 'M98 40H68Q65 25 51 25C38 25 32 35 32 52S38 79 51 79Q65 79 68 63H98C95 89 78 104 50 104C20 104 0 83 0 52C0 20 21 0 51 0C78 0 96 15 98 40Z'
+const a = 'M0 102 35 2H73L108 102H76L71 85H36L31 102ZM43 62H64L53.5 27Z'
+const r = 'M0 102V2H54C79 2 93 13 93 34Q93 54 76 62L98 102H64L46 68H30V102ZM30 46H49Q63 46 63 35Q63 24 49 24H30Z'
+export const word = [[0,c], [95,a], [199,a], [306,r]]

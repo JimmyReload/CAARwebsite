@@ -1,3 +1,5 @@
+import { emblem, insert } from './club/identity.js'
+
 // 维护页：页面导航遇到 5xx / 超时时的统一出口
 //
 // 目标：浏览器永远不该看到裸错误码（Cloudflare 的 1102、浏览器的"连接超时"）。
@@ -15,7 +17,7 @@ export const NAVIGATION_DEADLINE_MS = 10000
 // 这些前缀是页面要加载的子资源（脚本/样式/字体/图片）。
 // 给它们回 HTML 会让浏览器把 HTML 当 JS/CSS 解析，反而更糟，所以只认页面导航。
 const SUBRESOURCE_PREFIXES = ['/assets/', '/fonts/', '/images/']
-const SUBRESOURCE_PATHS = new Set(['/favicon.ico', '/favicon.svg', '/robots.txt', '/sitemap.xml'])
+const SUBRESOURCE_PATHS = new Set(['/favicon.ico', '/favicon.svg', '/club.svg', '/robots.txt', '/sitemap.xml'])
 
 /**
  * 是否是"用户能看到地址栏"的页面导航。
@@ -47,52 +49,39 @@ function pageHtml({ retryAfter, href, rid }) {
 <meta name="robots" content="noindex" />
 <title>维护中 · 中不正协</title>
 <style>
-  :root { color-scheme: light; }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root { color-scheme: light }
+  * { margin:0; padding:0; box-sizing:border-box }
   body {
-    min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    padding: 24px; background: #fff; color: #000;
-    font-family: Inter, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
-    -webkit-font-smoothing: antialiased;
+    min-height:100vh; min-height:100svh; display:grid; place-items:center; padding:1.5rem;
+    background:#f7f7f4; color:#171819; font:1rem/1.8 Arial,'PingFang SC','Microsoft YaHei',sans-serif;
   }
-  .card {
-    width: 100%; max-width: 520px; border: 3px solid #000; background: #fff;
-    box-shadow: 8px 8px 0 #000; padding: 32px 28px;
-  }
-  .badge {
-    display: inline-block; border: 3px solid #000; background: #ffde59; padding: 2px 8px;
-    font-family: ui-monospace, 'SF Mono', Consolas, monospace; font-size: 11px;
-    font-weight: 900; letter-spacing: .08em; text-transform: uppercase;
-  }
-  h1 { margin: 18px 0 10px; font-size: 30px; font-weight: 900; line-height: 1.15; letter-spacing: -.01em; }
-  p { font-size: 14px; line-height: 1.7; color: #3a3a3a; }
-  p + p { margin-top: 8px; }
-  .actions { margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  main { width:min(100%,34rem) }
+  .badge { display:flex; gap:.75rem; align-items:center; font:bold .88rem Consolas,monospace; letter-spacing:.1em }
+  .badge svg { width:2.7rem; fill:#ff581d }
+  h1 { margin:1.6rem 0 1rem; font-size:clamp(1.75rem,6vw,3.35rem); line-height:1.25; letter-spacing:-.04em }
+  p { color:#505154 }
+  p+p { margin-top:.65rem }
   .retry {
-    display: inline-block; border: 3px solid #000; background: #000; color: #fff;
-    padding: 9px 16px; font-size: 13px; font-weight: 700; text-decoration: none;
-    box-shadow: 4px 4px 0 #000; transition: transform .12s ease, box-shadow .12s ease;
+    display:inline-block; margin:1.7rem 0; padding:.68rem 1.65rem; border-radius:4rem;
+    color:#141311; background:#ff581d; font-weight:700; text-decoration:none
   }
-  .retry:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #000; }
-  .hint {
-    font-family: ui-monospace, 'SF Mono', Consolas, monospace; font-size: 11px;
-    color: #555; margin-top: 18px; word-break: break-all;
-  }
-  @media (prefers-color-scheme: dark) {
-    /* 站点是浅色主题；这里不跟随系统深色，避免与品牌观感割裂 */
-  }
+  .retry:hover { background:#ff733f }
+  .hint { font:.82rem/1.7 Consolas,monospace; border-top:1px solid #d5d6d2; padding-top:1rem; overflow-wrap:anywhere }
 </style>
 </head>
 <body>
   <main class="card" role="status">
-    <span class="badge">Maintenance</span>
+    <span class="badge">
+      <svg viewBox="0 0 32 33" aria-hidden="true"><path d="${emblem}"/><path d="${insert}"/></svg>
+      CAAR / MAINTENANCE
+    </span>
     <h1>维护中，马上回来</h1>
-    <p>站点正在更新或暂时繁忙。本页会在 <strong>${esc(retryAfter)} 秒</strong>后自动重试，也可以点下面的按钮立刻重试。</p>
-    <p>如果长时间一直停在这里，请稍后再来，或者通过邮件联系我们。</p>
+    <p>站点正在更新或暂时繁忙。页面将在 <strong>${esc(retryAfter)} 秒</strong> 后自动重试。</p>
+    <p>如果仍然无法访问，请稍后再试。联系我们时请附上请求编号。</p>
     <div class="actions">
       <a class="retry" href="${esc(href)}">立即重试</a>
     </div>
-    <p class="hint">请求编号：${esc(rid || '未提供')}</p>
+    <p class="hint">请求编号　${esc(rid || '未提供')}</p>
   </main>
 </body>
 </html>

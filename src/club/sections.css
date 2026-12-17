@@ -1,0 +1,167 @@
+.club-section { padding-block:clamp(4rem,7.4vw,8rem); position:relative }
+.club-section.shell + .club-section.shell { border-top:1px solid var(--edge) }
+.club-section :is(p,li) { color:var(--muted); line-height:1.95 }
+.club-section h2 { font-size:clamp(2rem,3.6vw,3.95rem); font-weight:900; line-height:1.25; letter-spacing:-.04em; margin-top:1.2rem }
+.meta-copy { margin-block:.95rem 2rem; font-size:.98rem }
+.story-copy { font-size:clamp(1rem,1.23vw,1.18rem) }
+.story-copy p+p { margin-top:1rem }
+.story-copy button { margin-top:.72rem }
+#about,#faq { display:grid; grid-template-columns:1fr 1.27fr; column-gap:6%; align-items:start }
+.facts {
+  list-style:none; display:grid; grid-template-columns:repeat(4,1fr); grid-column:1/-1; padding:0;
+  margin-top:clamp(2.5rem,4vw,4.6rem); gap:1.5rem;
+}
+.facts li { font-size:.94rem; line-height:1.6; display:grid; gap:1rem; position:relative; border-top:1px solid #babcba; padding-top:1.85rem }
+.facts li::before { content:''; margin-top:-1px; position:absolute; width:2rem; height:.18rem; background:var(--signal) }
+.facts b,.roster h3 { color:var(--ink); font:700 clamp(3rem,5.2vw,5.68rem)/1 var(--font); letter-spacing:-.065em }
+.section-top,.record-actions,.answers summary {
+  display:flex; align-items:center; justify-content:space-between; gap:.9rem;
+}
+.section-top { align-items:flex-end }
+.find { display:flex; gap:.7rem; padding:.65rem 1rem; border-radius:4rem; align-items:center; border:1px solid #babbb7; color:var(--muted); min-height:3rem }
+.find:focus-within { border-color:var(--ink); outline:2px solid var(--ink) }
+.find input { border:none; outline:none; color:var(--ink); font-size:.94rem; width:13.25rem; padding:0 }
+.result-list,.answers { border-top:1.5px solid }
+.result-list article,.answers details { border-bottom:1px solid var(--edge) }
+.result-list article button {
+  display:grid; grid-template-columns:14% minmax(0,1fr) 6rem auto;
+  text-align:left; align-items:center; column-gap:1.25rem; width:100%; min-height:5.3rem;
+}
+.result-list b,.answers summary { font-size:clamp(1.02rem,1.4vw,1.4rem); font-weight:700 }
+.result-list article button:hover b,.answers summary:hover { color:var(--link) }
+.result-list article span { font-size:.83rem; justify-self:start; padding:.2rem .68rem; background:#e9eae5; border-radius:2rem }
+.result-list article:first-child span { color:#8d2b08; background:#ffdfcc }
+.result-list svg,.club-section summary svg { transition:transform .2s }
+.result-list [aria-expanded=true] svg,.club-section details[open] svg { transform:rotate(45deg); color:var(--signal) }
+.result-list article p { max-width:46rem; margin:-.3rem 3rem 2rem calc(14% + 1.25rem); animation:arrive .26s both }
+.no-matches { padding:1.6rem 0 }
+.no-matches button { margin-left:.8rem; color:var(--link) }
+.record-actions { margin-top:1.32rem }
+.record-actions a { margin-left:auto }
+.roster { display:grid; grid-template-columns:1fr 1.2fr; gap:clamp(1.3rem,4.3vw,5rem) }
+.member-list { display:grid; grid-template-columns:repeat(2,1fr); gap:.8rem; align-content:center }
+.member-list button { display:flex; align-items:center; gap:.9rem; min-height:4.6rem; padding:.8rem 1rem; font-size:1.08rem; font-weight:700; border:1px solid var(--edge); border-radius:.8rem }
+.member-list img { border-radius:50%; object-fit:cover }
+.member-list button svg { margin-left:auto; color:var(--muted) }
+.member-list button:hover { border-color:var(--ink) }
+.member-list button[aria-pressed=true] { color:white; background:var(--ink); border-color:var(--ink) }
+.member-list button[aria-pressed=true] svg { color:var(--signal) }
+.roster article { background:#eaeae6; border-radius:1.25rem; padding:clamp(1.6rem,3vw,3rem); position:relative; overflow:hidden; isolation:isolate; display:flex; flex-direction:column; align-items:start }
+.roster h3 { font-size:clamp(2.8rem,4.3vw,5rem); margin:1.5rem 0 .5rem }
+.roster article p { color:#444645; font-size:1rem; min-height:5.85em; margin:1rem 0 1.8rem; max-width:33em; animation:arrive .32s both }
+.roster .pager { margin-top:auto }
+.roster .star { position:absolute; width:29%; top:-9%; right:-4%; z-index:-1; transition:transform .6s }
+.roster article:hover .star { transform:rotate(75deg) }
+.answers summary { min-height:4.8rem; padding:.82rem 0; font-size:clamp(1rem,1.28vw,1.2rem); line-height:1.5 }
+.answers p { padding:0 2rem 1.75rem 0; animation:arrive .3s both }
+@media(max-width:65rem) {
+  .member-list button { padding:.75rem; gap:.7rem; font-size:.97rem }
+  .member-list button svg { display:none }
+  .facts li { font-size:.84rem }
+}
+@media(max-width:48rem) {
+  .club-section { padding-block:3.25rem }
+  #about,#faq,.roster { grid-template-columns:100%; gap:1.7rem }
+  .club-section h2 { margin-top:.8rem; font-size:1.9rem }
+  .club-section p,.story-copy { font-size:.94rem }
+  .facts { grid-template-columns:1fr 1fr; gap:1.8rem .9rem; margin-top:.3rem }
+  .facts li { gap:.6rem; font-size:.77rem; padding-top:1.35rem }
+  .facts b { font-size:clamp(2.2rem,10vw,3rem) }
+  .section-top { display:block }
+  .find { margin-top:1.3rem }
+  .find input { width:100%; font-size:1rem }
+  .meta-copy { margin-bottom:1.3rem }
+  .result-list article button { grid-template-columns:1fr auto auto; gap:.5rem .9rem; padding:1.12rem 0 }
+  .result-list time { font-size:.85rem }
+  .result-list b { grid-row:2; grid-column:1/-2; font-size:1rem }
+  .result-list article span { font-size:.73rem }
+  .result-list article svg { grid-row:1/3; grid-column:3 }
+  .result-list article p { margin:0 .4rem 1.55rem 0 }
+  .record-actions .text-button { font-size:.82rem }
+  .member-list { grid-template-columns:repeat(4,1fr); gap:.45rem }
+  .member-list button { flex-direction:column; padding:.68rem .15rem; gap:.28rem; font-size:.81rem }
+  .roster { gap:.75rem }
+  .roster article p { margin:.8rem 0 1.2rem; min-height:7.8em; font-size:.94rem }
+  .answers summary { min-height:4.12rem; font-size:.96rem }
+  .answers p { padding-right:.75rem }
+}
+
+/* The invitation fills the space below the sticky header. Long text can still grow. */
+#contact { padding:0; overflow:clip; background:var(--ink); color:var(--paper) }
+#contact .shell { min-height:calc(100dvh - var(--header)); display:flex; flex-direction:column }
+.join-main {
+  flex:1; display:grid; position:relative; isolation:isolate;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-content:center;
+  row-gap:clamp(1.35rem,3.4svh,2.6rem); padding-block:clamp(2.5rem,6svh,7rem);
+}
+#contact .kicker { font-size:clamp(.83rem,1.08vw,1.06rem); gap:1rem }
+#contact h2 {
+  font-size:clamp(4.8rem,min(8.4vw,13.5svh),10rem); line-height:1.1;
+  letter-spacing:0; white-space:pre-line; color:var(--signal);
+  margin:clamp(1.4rem,3.4svh,2.8rem) 0 0 -.035em; -webkit-text-stroke:.012em;
+}
+#contact h2::first-line { color:var(--paper) }
+.invitation { grid-column:1; max-width:34em; font-size:clamp(1rem,1.26vw,1.25rem) }
+#contact .invitation p { color:#dadad6; font-size:inherit; line-height:1.8; text-wrap:balance }
+#contact .invitation p span { display:inline-block; max-width:100% }
+#contact .invitation p:last-child { color:#b7b9b7; font-size:clamp(.82rem,1vw,.95rem) }
+.join-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.8rem clamp(1.4rem,2.3vw,2.7rem); margin:clamp(1.7rem,4.2svh,3rem) 0 1rem }
+.join-actions .action { font-size:clamp(1.05rem,1.38vw,1.35rem); gap:1.8rem; padding:0 2.15rem; min-height:clamp(3.65rem,4.6vw,4.55rem) }
+.join-actions .action:hover svg { transform:translate(3px,-3px) }
+.email,#contact summary,#contact footer a { display:inline-flex; align-items:center; min-height:2.75rem; gap:.6rem }
+.email { font-size:clamp(.95rem,1.1vw,1.15rem) }
+#contact summary:hover,.email:hover,#contact footer a:hover { color:#ff936d }
+#contact footer { display:grid; grid-template-columns:auto 1fr auto; align-items:baseline; gap:2rem;
+  color:#c6c7c4; border-top:1px solid #ffffff40; padding-block:clamp(1rem,2.5svh,2rem); font-size:.9rem }
+#contact footer a { color:var(--paper); font-weight:600 }
+#contact footer a svg { transform:rotate(-90deg) }
+#contact details { justify-self:start }
+#contact details p { max-width:42rem; padding-block:.4rem 1rem; color:#c6c7c4; line-height:1.8 }
+.join-pass { position:absolute; inset:0 -1.2% 0 48%; pointer-events:none; z-index:1 }
+.join-pass::before {
+  content:''; position:absolute; inset:-20% -25%; z-index:-1;
+  background:radial-gradient(#ffffff38 .95px,transparent 1.15px) center/1.22rem 1.22rem;
+  mask-image:radial-gradient(ellipse closest-side,black 25%,transparent 95%);
+}
+.join-pass svg { width:100%; height:100%; color:#151619; overflow:visible; filter:drop-shadow(1.3rem 2.1rem 1.5rem #0006); touch-action:pinch-zoom; user-select:none; -webkit-user-select:none }
+.pass-swing { pointer-events:visiblePainted; cursor:grab; touch-action:pinch-zoom; -webkit-tap-highlight-color:transparent }
+.pass-swing.held { cursor:grabbing }
+.pass-swing:focus { outline:none }
+.pass-swing:focus-visible .pass-grip { stroke:var(--paper); stroke-width:3; vector-effect:non-scaling-stroke }
+.pass-swing.held .pass-grip { fill:#fff1 }
+@media (forced-colors:active) {
+  .pass-swing:focus-visible .pass-grip { stroke:Highlight }
+}
+@media(max-width:65rem){
+  .join-actions { gap:.55rem 1.15rem }
+  .join-actions .action { padding:0 1.55rem; gap:.9rem; font-size:1rem }
+  .email { font-size:.88rem }
+}
+@media(max-width:48rem), (max-width:70rem) and (max-aspect-ratio:4/5) {
+  .join-main { --lead:clamp(12.7rem,46svh,64vw); grid-template: auto 1fr / 100%; row-gap:0; padding-block:0 2.6rem }
+  #contact .chapter-title { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; min-height:var(--lead); padding-block:2.4rem 1.6rem }
+  #contact h2 { font-size:clamp(2.3rem,11.4vw,7rem); line-height:1.12; margin-top:1.3rem }
+  .join-pass { inset:0 -8vw auto auto; width:58vw; height:var(--lead) }
+  .join-pass::before { inset:-20% -30% -10% -16% }
+  .invitation { padding-top:1rem; align-self:center; font-size:clamp(1rem,2.4vw,1.3rem); max-width:32em }
+  .join-actions { margin:clamp(1.8rem,4.4svh,3.5rem) 0 1.15rem }
+  #contact footer { gap:.5rem 1.3rem; font-size:.8rem }
+}
+@media(max-width:35rem){
+  .join-main { --lead:clamp(12.7rem,34svh,71vw); padding-bottom:clamp(1.35rem,4.5svh,3rem) }
+  .join-actions { flex-direction:column; gap:.4rem; margin:1.6rem 0 .72rem; align-items:flex-start }
+  .join-actions .action { width:100%; justify-content:space-between; min-height:3.65rem; font-size:1.05rem; padding-inline:1.65rem }
+  #contact footer { grid-template-columns:1fr auto; gap:.15rem 1rem }
+  #contact footer span { grid-column:1/-1 }
+  #contact footer details { grid-column:1/-1; grid-row:2; width:100% }
+  #contact footer a { grid-column:2; grid-row:2; align-self:start; z-index:1 }
+}
+@media(max-width:35rem) and (max-height:47rem) {
+  .join-main { --lead:clamp(11rem,29svh,14rem); padding-bottom:.95rem }
+  #contact footer { padding-block:.68rem }
+  .invitation { font-size:.91rem; padding-top:.7rem }
+  .join-actions { margin:1.05rem 0 .35rem }
+}
+@media(max-width:22rem) {
+  .invitation { font-size:.87rem }
+}
