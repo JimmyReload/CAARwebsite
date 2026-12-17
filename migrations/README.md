@@ -22,7 +22,7 @@ SQLite 的 `ALTER TABLE ... ADD COLUMN` 没有 `IF NOT EXISTS`，重复执行会
 `/api/admin/logs` 会返回 500 并提示执行迁移，写入只落控制台。确实需要先上线后补迁移时，
 可临时设 `AUDIT_BOOTSTRAP=1` 让代码兜底建表，建完立刻取消。
 
-## 执行记录（截至 2026-11-27；0013/0014/0015 尚待应用）
+## 执行记录（截至 2026-11-27；0013–0016 尚待应用）
 
 | 文件 | 内容 | 线上状态 |
 |---|---|---|
@@ -40,6 +40,7 @@ SQLite 的 `ALTER TABLE ... ADD COLUMN` 没有 `IF NOT EXISTS`，重复执行会
 | `0013_hunt_completion_cache.sql` | 建立公开完赛 Hunt 缓存快照（id/slug、本站显示名、采集时间与刷新租约） | 待应用（当前仅本地开发） |
 | `0014_hunt_completion_retry_after.sql` | 增加 `hunt_completion_cache.retry_after` 上游失败重试退避列 | 待应用（当前仅本地开发） |
 | `0015_news_cover.sql` | `news_articles.cover_key`（新闻封面在 MEDIA KV 里的对象键，空串=无封面） | 待应用 |
+| `0016_registration_invites.sql` | 一次性注册邀请码，启用新版注册前执行 | 待应用 |
 
 > `0010` 只依赖 `0008` 建好的 `schema_migrations`，与 `0009` 互不依赖，应用顺序不分先后。
 
@@ -70,5 +71,5 @@ npx wrangler d1 execute caar-db --remote --command \
 npx wrangler d1 execute caar-db --remote --file=migrations/0009_add_login_fails_blocks.sql
 ```
 
-全新环境用 `schema.sql` 建库则不需要这两步：结构直接到位，并且会一并登记 0002–0014
+全新环境用 `schema.sql` 建库则不需要这两步：结构直接到位，并且会一并登记 0002–0016
 的版本记录，不会出现"新库结构全、版本表空"的不一致。

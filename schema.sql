@@ -179,11 +179,19 @@ CREATE INDEX IF NOT EXISTS idx_news_review ON news_articles(status, id DESC);
 -- ============================================================
 -- 迁移版本登记（仅全新环境）
 --
--- 上面建出的结构已覆盖迁移 0002–0014 的最终表结构；全新库在此逐版登记
--- 0002–0014（不含不存在的 0001），避免「全新环境」与「生产环境」的 schema_migrations 对不上。
+-- 上面建出的结构已覆盖迁移 0002–0016 的最终表结构；全新库在此逐版登记
+-- 0002–0016（不含不存在的 0001），避免「全新环境」与「生产环境」的 schema_migrations 对不上。
 -- 0007 是数据迁移（把 admin 升为 superadmin），新库里没有 admin 账号、
 -- 执行也是空操作，同样登记，避免之后被重复执行。
 -- ============================================================
+CREATE TABLE IF NOT EXISTS registration_invites (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  digest TEXT NOT NULL UNIQUE,
+  suffix TEXT NOT NULL,
+  created_by INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 INSERT OR REPLACE INTO schema_migrations (version) VALUES
   ('0002_add_session_version'),
   ('0003_add_hunt_interests'),
@@ -198,4 +206,5 @@ INSERT OR REPLACE INTO schema_migrations (version) VALUES
   ('0012_add_puzzlecat_id'),
   ('0013_hunt_completion_cache'),
   ('0014_hunt_completion_retry_after'),
-  ('0015_news_cover');
+  ('0015_news_cover'),
+  ('0016_registration_invites');

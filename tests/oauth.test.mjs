@@ -271,21 +271,15 @@ test('callback：用户拒绝授权 → 归到 denied，不换令牌', async () 
   assert.equal(up.calls.length, 0)
 })
 
-test('首登建号：邮箱不存在 → 建号 + 会话 Cookie + 撤销令牌', async () => {
+test('首次授权无站内账号时要求邀请注册，不发会话并撤销令牌', async () => {
   const env = oauthEnv()
   const up = fakeUpstream({ profile: { id: 42, email: 'New@Example.com', nickname: '新人', avatar: '', bio: '' } })
   await withUpstream(up, async () => {
     const r = await callback(env, { state: 's', cookies: 'caar_oauth_state=s; caar_oauth_next=%2Faccount' })
     assert.equal(r.res.status, 302)
-    assert.match(r.location, /^\/\?oauth=ok#\/account$/)
-    assert.match(r.setCookie, /caar_session=[^;]+/, '必须种下会话 Cookie')
-
-    const row = await env.DB.prepare('SELECT * FROM users WHERE email = ?').bind('new@example.com').first()
-    assert.ok(row, '邮箱归一化后建号')
-    assert.equal(row.nickname, '新人')
-    assert.equal(row.role, 'user')
-    assert.equal(row.puzzlecat_id, '42', '首登必须持久化 userinfo.id 作为公开 profileKey')
-    assert.ok(isOauthOnly(row.password), '首登账号必须标记为"未设口令"')
+    assert.match(r.location, /oauth=invite/)
+    assert.doesNotMatch(r.setCookie, /caar_session=/)
+    assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first()).n, 0)
   })
   // 上游调用顺序：token → userinfo → revoke（用完即撤销，本站不长期持有凭据）
   const urls = up.calls.map((c) => c.url)
@@ -414,7 +408,7 @@ test('令牌交换失败：归到 failed，不建号、不发会话', async () =
   assert.equal(Number(n), 0)
 })
 
-test('用户名冲突时顺延，且不超长', async () => {
+test('同名但邮箱不同也不能通过 OAuth 新建账号', async () => {
   const env = oauthEnv()
   await env.DB.prepare('INSERT INTO users (username, password, nickname, role, email) VALUES (?, ?, ?, ?, ?)')
     .bind('新人', 'deadbeef:deadbeef', 'x', 'user', 'other@example.com').run()
@@ -424,11 +418,13 @@ test('用户名冲突时顺延，且不超长', async () => {
     await callback(env, { state: 's', cookies: 'caar_oauth_state=s' })
   })
   const row = await env.DB.prepare('SELECT username FROM users WHERE email = ?').bind('fresh@example.com').first()
-  assert.equal(row.username, '新人_2')
+  assert.equal(row, null)
 })
 
 test('OAuth 建的账号可以用「设口令」把密码补上（占位值不是有效口令）', async () => {
   const env = oauthEnv()
+  await env.DB.prepare('INSERT INTO users (username,password,email,puzzlecat_id) VALUES (?,?,?,?)')
+    .bind('setpw',makeOauthOnlyPassword(),'setpw@example.com','3').run()
   const up = fakeUpstream({ profile: { id: 3, email: 'setpw@example.com', nickname: 'setpw' } })
   let token = ''
   await withUpstream(up, async () => {

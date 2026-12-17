@@ -1,3 +1,4 @@
+import AdminInvites from './AdminInvites'
 import { Byline, FolioHead, FolioFoot } from './Folio'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -8,7 +9,7 @@ import { readOverviewCache, writeOverviewCache, fetchOverview, currentEpoch } fr
 import AdminNewsView from './AdminNewsView'
 import ChatHistory from './ChatHistory'
 
-const tabArt = { dash: 'print', conv: 'post', ann: 'quill', news: 'paper', users: 'stamp', logs: 'book' }
+const tabArt = { invites: 'key', dash: 'print', conv: 'post', ann: 'quill', news: 'paper', users: 'stamp', logs: 'book' }
 
 export default function AdminView({ user }) {
   const userId = user && user.id
@@ -377,8 +378,10 @@ export default function AdminView({ user }) {
         <button aria-pressed={tab === 'news'} className={tab === 'news' ? 'on' : ''} onClick={() => switchTab('news')}>{t('news.adminTitle')}</button>
         <button aria-pressed={tab === 'users'} className={tab === 'users' ? 'on' : ''} onClick={() => switchTab('users')}>{t('admin.tabs.users')}</button>
         <button aria-pressed={tab === 'logs'} className={tab === 'logs' ? 'on' : ''} onClick={() => switchTab('logs')}>{t('admin.tabs.logs')}</button>
+        <button aria-pressed={tab === 'invites'} className={tab === 'invites' ? 'on' : ''} onClick={() => switchTab('invites')}>{t('admin.tabs.invites')}</button>
       </div>
 
+      {tab === 'invites' && <AdminInvites />}
       {msg && <p className="auth-msg" role="alert">{msg}</p>}
       {notice && <p className="auth-msg auth-msg--ok" role="status">{notice}</p>}
       {tab === 'news' && <AdminNewsView />}

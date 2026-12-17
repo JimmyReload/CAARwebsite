@@ -70,7 +70,8 @@ test('fresh schema 提供相同完赛缓存最终结构并登记迁移 0002–00
       '0012_add_puzzlecat_id',
       '0013_hunt_completion_cache',
       '0014_hunt_completion_retry_after',
-      '0015_news_cover'
+      '0015_news_cover',
+      '0016_registration_invites'
     ])
   } finally {
     db.close()

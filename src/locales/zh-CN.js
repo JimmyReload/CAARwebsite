@@ -123,6 +123,7 @@ export default {
     tips: '投稿提示', tipText: '从一条消息写起也行。比如「我还在算牌呢」。要写解法，先在开头提醒读者有剧透。',
     editor: '值班账号', mail: '拆阅来信', publish: '拟一份公告', review: '读稿与批注',
     adminNotes: {
+      invites: '每个邀请码只能注册一个账号。删除未使用的邀请码后立即失效。',
       dash: '先处理没读的来信。要发通知或审稿，请从下方选对应栏目。',
       conv: '在列表里选一位成员，就能翻看以往的通信，接着写回信。',
       ann: '比赛叫什么，哪天开赛，还差几个人？发招募前核对这三项。重要公告可以置顶。',
@@ -294,7 +295,7 @@ export default {
     loginTitle: '成员登录',
     registerTitle: '注册账号',
     loginSub: '队友在等谁？登录后翻一翻赛事名单，再看看信箱里的回复。',
-    registerSub: '注册后就能读公告、约赛、投稿。入会另填问卷。',
+    registerSub: '注册需要管理员提供的一次性邀请码。申请入会请另填问卷。',
     nicknameLabel: '队友怎么称呼你（可不填）',
     nicknamePlaceholder: '留空时使用用户名',
     usernameLabel: '站内用户名',
@@ -325,7 +326,7 @@ export default {
     oauthHint: '授权后先查找已关联的账号。尚未关联时，用 PuzzleCat 提供的邮箱匹配。',
     oauthBusy: '正在打开授权页…',
     oauthDivider: '也可使用站内账号',
-    oauthNoAccountNote: '初次授权时，邮箱没有匹配到本站账号就会新建一个。登录后可在个人主页补设密码。',
+    oauthNoAccountNote: '新用户请先用相同邮箱和邀请码注册，再使用 PuzzleCat 登录。',
     oauthUnconfigured: '本站尚未启用 PuzzleCat 登录，请联系管理员。',
     oauthFailed: '本次授权未成功，请重试或使用站内密码。',
     oauthDenied: '你取消了这次授权，可以重新选择登录方式。',
@@ -444,6 +445,7 @@ export default {
     kicker: 'ADMIN CONSOLE',
     title: '管理后台',
     tabs: {
+      invites: '邀请码',
       dash: '站务一览',
       conv: '收信箱',
       convUnread: '收信箱 ({n})',
@@ -546,7 +548,14 @@ export default {
   },
 
   /* ---------- 服务端（worker）返回的文案 ---------- */
+  invites: {
+    label: '注册邀请码', placeholder: '向管理员获取邀请码', create: '生成邀请码', remove: '删除',
+    confirm: '确定删除邀请码 #{id}？删除后不能再使用。', copy: '复制', copied: '已复制',
+    save: '完整码仅显示一次，请立即复制保存。', empty: '暂无可用邀请码。', refresh: '刷新列表',
+    active: '可用邀请码', manual: '请选中邀请码手动复制。', first: '请先使用 PuzzleCat 的同一邮箱和邀请码注册。'
+  },
   errors: {
+    inviteRequired: '请填写有效的邀请码，已使用或已删除的码不能注册。',
     usernameLength: '请把用户名长度控制在 2 到 20 个字符之间。',
     usernameCharset: '请用汉字、字母、数字或下划线组成用户名。',
     passwordLength: '请为密码输入至少 8 个字符。',
@@ -625,6 +634,8 @@ export default {
     'auth.login.blocked': '登录被限流拦截',
     'auth.login.schema_mismatch': '登录表结构不匹配',
     'auth.logout': '退出登录',
+    'invite.create': '生成邀请码',
+    'invite.delete': '删除邀请码',
     'auth.register': '注册',
     'auth.password.change': '修改口令',
     'auth.password.change.fail': '修改口令失败',

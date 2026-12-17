@@ -14,6 +14,14 @@ const ctx = { waitUntil() {}, passThroughOnException() {} }
 const worker = (await import('../src/worker.js')).default
 const BASE = 'https://caar.test'
 const TOKEN = 'd'.repeat(32)
+const invite = 'a'.repeat(32)
+function invitedEnv() {
+  const env = makeEnv({ fullSchema: true })
+  env.DB._raw.prepare('INSERT INTO registration_invites (digest,suffix,created_by) VALUES (?,?,1)')
+    .run(createHash('sha256').update(invite).digest('hex'), invite.slice(-6))
+  return env
+}
+
 const TTL = 10 * 60 * 1000
 const COOLDOWN = 60 * 1000
 
@@ -69,7 +77,7 @@ function emailCodeRequest(email, ip) {
   return new Request(BASE + '/api/email-code', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip },
-    body: JSON.stringify({ email, purpose: 'register' })
+    body: JSON.stringify({ invite, email, purpose: 'register' })
   })
 }
 
@@ -98,7 +106,7 @@ function withFakeMail(env) {
 // ---------------------------------------------------------------- F-05
 
 test('8 个并发错误码：attempts 最终等于 5，不因竞态超额', async () => {
-  const env = makeEnv({ fullSchema: true })
+  const env = invitedEnv()
   await seedUser(env)
   const email = 'target@example.com'
   const id = await seedCode(env, { email, code: '123456' })
@@ -114,7 +122,7 @@ test('8 个并发错误码：attempts 最终等于 5，不因竞态超额', asyn
 })
 
 test('8 个并发正确码：最多消费一次，邮箱只绑定一次', async () => {
-  const env = makeEnv({ fullSchema: true })
+  const env = invitedEnv()
   await seedUser(env)
   const email = 'winner@example.com'
   const id = await seedCode(env, { email, code: '654321' })
@@ -134,7 +142,7 @@ test('8 个并发正确码：最多消费一次，邮箱只绑定一次', async 
 // ---------------------------------------------------------------- F-04
 
 test('20 个并发发码（同一邮箱/IP）：只成功 1 次、只发 1 封、只落 1 行', async () => {
-  const env = makeEnv({ fullSchema: true })
+  const env = invitedEnv()
   const mail = withFakeMail(env)
   env.DB = gatedDb(env.DB, /INSERT INTO email_codes/, 20)
   try {
@@ -152,7 +160,7 @@ test('20 个并发发码（同一邮箱/IP）：只成功 1 次、只发 1 封�
 })
 
 test('邮箱小时额度（已用 4/5）在并发下最多再放 1 封', async () => {
-  const env = makeEnv({ fullSchema: true })
+  const env = invitedEnv()
   const mail = withFakeMail(env)
   const email = 'quota@example.com'
   // 4 封历史（2 分钟前签发：不在 60 秒冷却内，但在 1 小时额度内）
@@ -175,7 +183,7 @@ test('邮箱小时额度（已用 4/5）在并发下最多再放 1 封', async (
 })
 
 test('IP 小时额度（已用 14/15）在并发下最多再放 1 封', async () => {
-  const env = makeEnv({ fullSchema: true })
+  const env = invitedEnv()
   const mail = withFakeMail(env)
   const ip = '10.2.2.2'
   for (let i = 0; i < 14; i++) {

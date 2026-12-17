@@ -22,7 +22,7 @@ import {
 // PuzzleCat OAuth2.0：协议细节单独成模块（只用 fetch + Web Crypto，便于测试直接驱动）
 import {
   PROVIDER as OAUTH_PROVIDER, oauthConfigured, redirectUri, authorizeUrl, randomState,
-  exchangeCode, fetchUserinfo, revokeToken, makeOauthOnlyPassword, usernameSeed, usernameCandidate,
+  exchangeCode, fetchUserinfo, revokeToken,
   isOauthOnly, safeNext
 } from './oauth.js'
 // 维护页：页面导航遇到 5xx/超时不再把裸错误码丢给浏览器
@@ -512,19 +512,20 @@ function decodeCookieValue(raw) {
   try { return decodeURIComponent(String(raw || '')); } catch { return ''; }
 }
 
-// 用户名冲突时按 _2/_3… 顺延；上限 20 码点（与注册口径一致）
-async function uniqueUsername(env, base) {
-  for (let i = 1; i <= 50; i++) {
-    const candidate = usernameCandidate(base, i);
-    const hit = await env.DB.prepare('SELECT id FROM users WHERE username = ?').bind(candidate).first();
-    if (!hit) return candidate;
-  }
-  // 极端情况：同名太多，退回带随机后缀的兜底名
-  return usernameCandidate('pc' + crypto.randomUUID().slice(0, 8).replace(/-/g, ''), 1);
+async function inviteDigest(code) {
+  const normalized = String(code || '').trim().toLowerCase();
+  if (!/^[a-f0-9]{32}$/.test(normalized)) return null;
+  return bytesToHex(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(normalized))));
+}
+
+async function validInvite(env, code) {
+  const digest = await inviteDigest(code);
+  return digest && await env.DB.prepare('SELECT id FROM registration_invites WHERE digest = ?').bind(digest).first()
+    ? digest : null;
 }
 
 /**
- * 按稳定的 PuzzleCat userinfo.id 找账号；首次授权时以已验证 email 关联旧账号或建号。
+ * 按稳定的 PuzzleCat userinfo.id 找账号；首次授权时以已验证 email 关联旧账号。
  *
  * userinfo.id 同时是公开主页 /users/{profileKey} 的标识（profile API 已核对相等），
  * 写入 users.puzzlecat_id 后可用于获取该用户的公开 Hunt 记录。
@@ -534,9 +535,9 @@ async function uniqueUsername(env, base) {
  *   1) ID 已绑定 → 只登录该行；若其当前邮箱已归属另一个站内账号，拒绝模糊合并。
  *   2) ID 未绑定、邮箱命中旧账号 → 仅当该行未绑定或已绑定同一 ID 时才绑定。
  *   3) ID / 邮箱归属冲突 → 拒绝，不自动转移链接、不合并账号。
- *   4) 都未命中 → 创建用户并原子写入唯一 puzzlecat_id。
+ *   4) 都未命中 → 必须先凭邀请注册。
  */
-async function findOrCreateOauthUser(env, profile) {
+async function findOauthUser(env, profile) {
   const puzzlecatId = String(profile.id || '').trim();
   if (!puzzlecatId || puzzlecatId.length > 128 || /[\u0000-\u001f\u007f]/.test(puzzlecatId)) {
     return { error: 'errors.oauthInvalidId' };
@@ -585,36 +586,7 @@ async function findOrCreateOauthUser(env, profile) {
     return { error: 'errors.oauthAccountConflict' };
   }
 
-  // 昵称：上游昵称合规就用，否则沿用用户名（注册路径同样允许不填昵称）
-  const nick = normalizeNickname(profile.nickname);
-  const username = await uniqueUsername(env, usernameSeed(profile));
-  const nickname = nick.error ? username : nick.value;
-  try {
-    const ins = await env.DB.prepare(
-      'INSERT INTO users (username, password, nickname, role, email, puzzlecat_id) VALUES (?, ?, ?, ?, ?, ?)'
-    ).bind(username, makeOauthOnlyPassword(), nickname, 'user', email, puzzlecatId).run();
-    const id = ins.meta && ins.meta.last_row_id;
-    const row = await env.DB.prepare(selectUser + ' WHERE id = ?').bind(id).first();
-    return { user: row, created: true };
-  } catch {
-    // 并发首登：若同一 ID 或 email 已由并发请求建好，返回唯一身份行；
-    // 若两者分别指向不同用户，则拒绝，绝不自动合并。
-    const idOwner = await env.DB.prepare(selectUser + ' WHERE puzzlecat_id = ?').bind(puzzlecatId).first();
-    const emailOwner = await env.DB.prepare(selectUser + ' WHERE email = ?').bind(email).first();
-    if (idOwner && emailOwner && Number(idOwner.id) !== Number(emailOwner.id)) return { error: 'errors.oauthAccountConflict' };
-    if (idOwner) return { user: idOwner, created: false };
-    if (emailOwner && (!emailOwner.puzzlecat_id || String(emailOwner.puzzlecat_id) === puzzlecatId)) {
-      const linked = await env.DB.prepare(
-        'UPDATE users SET puzzlecat_id = ? WHERE id = ? AND (puzzlecat_id IS NULL OR puzzlecat_id = ?)'
-      ).bind(puzzlecatId, emailOwner.id, puzzlecatId).run();
-      if (Number(linked && linked.meta && linked.meta.changes)) {
-        return { user: { ...emailOwner, puzzlecat_id: puzzlecatId }, created: false };
-      }
-      const current = await env.DB.prepare(selectUser + ' WHERE puzzlecat_id = ?').bind(puzzlecatId).first();
-      if (current && Number(current.id) === Number(emailOwner.id)) return { user: current, created: false };
-    }
-    return { error: 'errors.oauthAccountConflict' };
-  }
+  return { error: 'errors.inviteRequired' };
 }
 
 // 回跳页：302 回前端路由，把结果放在查询串里（?oauth=ok#/account）。
@@ -1185,7 +1157,7 @@ const app = {
         if (tokens && tokens.access_token) revokeToken(env, tokens.access_token).catch(() => {});
       }
 
-      const found = await findOrCreateOauthUser(env, profile);
+      const found = await findOauthUser(env, profile);
       if (found.error) {
         io.audit('auth.oauth.fail', {
           level: 'warn', status: 400, meta: { reason: 'account', code: found.error }
@@ -1193,6 +1165,7 @@ const app = {
         const failureCodes = {
           'errors.oauthNoEmail': 'noemail',
           'errors.oauthAccountConflict': 'conflict',
+          'errors.inviteRequired': 'invite',
           'errors.oauthInvalidId': 'invalidid'
         };
         const failureCode = failureCodes[found.error] || 'failed';
@@ -1210,7 +1183,7 @@ const app = {
       }
 
       const token = await createSession(env, row.id, row.session_version);
-      io.audit(found.created ? 'auth.oauth.register' : 'auth.oauth.login', {
+      io.audit('auth.oauth.login', {
         actor: row,
         status: 200,
         target_type: 'user',
@@ -1235,6 +1208,7 @@ const app = {
       const email = String(b.email || '').trim().toLowerCase();
       const purpose = b.purpose === 'bind' ? 'bind' : 'register';
       if (!EMAIL_RE.test(email) || email.length > 100) return json({ error: t('errors.emailInvalid') }, 400);
+      if (purpose === 'register' && !(await validInvite(env, b.invite))) return json({ error: t('errors.inviteRequired') }, 400);
       if (purpose === 'bind' && !user) return json({ error: t('errors.unauthorized') }, 401);
       try {
         await ensureEmailSchema(env);
@@ -1336,21 +1310,32 @@ const app = {
       } catch {
         return json({ error: t('errors.serverError') }, 500);
       }
+      const digest = await validInvite(env, b.invite);
+      if (!digest) return json({ error: t('errors.inviteRequired') }, 400);
       // 先验证并消费验证码；后续若用户名/邮箱冲突，统一返回成功形状但不建号。
       // 这样冲突请求不能重放验证码，也不会因冲突字段不同暴露账号状态。
       const v = await verifyCode(env, email, 'register', code, log);
       // Register dummy reservation and real-code failures must not reveal whether a usable code row exists.
       if (!v.ok) return json({ error: '验证码无效，请重新检查邮箱和验证码后重试' }, 400);
       const { salt, hash } = await hashPassword(password);
-      const inserted = await env.DB.prepare(
-        `INSERT INTO users (username, password, nickname, role, email)
-         SELECT ?, ?, ?, ?, ?
-          WHERE NOT EXISTS (SELECT 1 FROM users WHERE username = ?)
-            AND NOT EXISTS (SELECT 1 FROM users WHERE email = ?)
-         RETURNING id`
-      ).bind(username, salt + ':' + hash, nickname, 'user', email, username, email).all();
-      const created = inserted && inserted.results && inserted.results[0];
-      if (!created) return json({ ok: true });
+      // D1 batch 在同一事务中重新检查邀请码并建号。仅匹配本次随机加盐的账号才删码。
+      const stored = salt + ':' + hash;
+      const [inserted] = await env.DB.batch([
+        env.DB.prepare(
+          `INSERT INTO users (username, password, nickname, role, email)
+           SELECT ?, ?, ?, 'user', ? FROM registration_invites WHERE digest = ?
+             AND NOT EXISTS (SELECT 1 FROM users WHERE username = ? OR email = ?)`
+        ).bind(username, stored, nickname, email, digest, username, email),
+        env.DB.prepare(
+          `DELETE FROM registration_invites WHERE digest = ?
+            AND EXISTS (SELECT 1 FROM users WHERE username = ? AND password = ?)`
+        ).bind(digest, username, stored)
+      ]);
+      if (!inserted.meta.changes) {
+        if (!(await validInvite(env, b.invite))) return json({ error: t('errors.inviteRequired') }, 400);
+        return json({ ok: true });
+      }
+      const created = { id: inserted.meta.last_row_id };
       io.audit('auth.register', {
         target_type: 'user',
         target_id: created.id,
@@ -2192,6 +2177,33 @@ const app = {
     }
 
     // 管理员：用户管理
+    if (path === 'admin/invites' || /^admin\/invites\/\d+$/.test(path)) {
+      if (!isStaff(user)) return json({ error: t('errors.adminOnly') }, 403);
+      if (path === 'admin/invites' && method === 'GET') {
+        const { results } = await env.DB.prepare(
+          'SELECT id, suffix, created_at FROM registration_invites ORDER BY id DESC'
+        ).all();
+        return json({ list: results });
+      }
+      if (path === 'admin/invites' && method === 'POST') {
+        const code = bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
+        const digest = await inviteDigest(code);
+        const suffix = code.slice(-6);
+        const result = await env.DB.prepare(
+          'INSERT INTO registration_invites (digest, suffix, created_by) VALUES (?, ?, ?)'
+        ).bind(digest, suffix, user.id).run();
+        const id = result.meta.last_row_id;
+        io.audit('invite.create', { target_type: 'invite', target_id: id, status: 201 });
+        return json({ id, code }, 201);
+      }
+      if (method === 'DELETE' && path !== 'admin/invites') {
+        const id = Number(path.split('/')[2]);
+        const result = await env.DB.prepare('DELETE FROM registration_invites WHERE id = ?').bind(id).run();
+        if (result.meta.changes) io.audit('invite.delete', { target_type: 'invite', target_id: id, status: 200 });
+        return json({ ok: true });
+      }
+    }
+
     if (path === 'admin/users' && method === 'GET') {
       if (!isStaff(user)) return json({ error: t('errors.adminOnly') }, 403);
       const q = String(url.searchParams.get('q') || '').trim();

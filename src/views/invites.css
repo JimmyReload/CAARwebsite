@@ -1,0 +1,6 @@
+.register-form .invite-field { grid-column:1/-1 }
+.invite-panel h2 { margin-top:1.5rem }
+.invite-result { margin-top:1rem; padding:1rem; background:#ffeadc; border-radius:.8rem }
+.invite-result code { user-select:all; font:600 1rem var(--mono); overflow-wrap:anywhere }
+.invite-result .btn-row { margin-top:.6rem }
+.invite-panel time { color:var(--muted); font-size:.86rem }

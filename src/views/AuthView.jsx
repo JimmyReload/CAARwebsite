@@ -7,6 +7,7 @@ import { t } from '../i18n'
 
 /* PuzzleCat OAuth 失败码 → 文案 key（后端只回码，文案留在前端） */
 const OAUTH_ERRORS = {
+  invite: 'invites.first',
   state: 'auth.oauthState',
   denied: 'auth.oauthDenied',
   banned: 'auth.oauthBanned',
@@ -28,6 +29,7 @@ export default function AuthView({ mode, onLogin }) {
   const [password, setPassword] = useState('')
   const [nickname, setNickname] = useState('')
   const [email, setEmail] = useState('')
+  const [invite, setInvite] = useState('')
   const [code, setCode] = useState('')
   const [msg, setMsg] = useState('')
   const [codeMsg, setCodeMsg] = useState('')
@@ -75,9 +77,10 @@ export default function AuthView({ mode, onLogin }) {
     setCodeMsg(''); setCodeOk(false)
     const addr = email.trim()
     if (!addr) { setCodeMsg(t('errors.emailInvalid')); return }
+    if (!invite.trim()) { setCodeMsg(t('errors.inviteRequired')); return }
     setSendingCode(true)
     try {
-      await api('/email-code', { method: 'POST', body: { email: addr, purpose: 'register' } })
+      await api('/email-code', { method: 'POST', body: { email: addr, purpose: 'register', invite: invite.trim() } })
       setCooldown(60)
       setCodeOk(true)
       setCodeMsg(t('auth.codeSent'))
@@ -92,13 +95,13 @@ export default function AuthView({ mode, onLogin }) {
     e.preventDefault()
     setBusy(true); setMsg('')
     try {
-      const body = isLogin ? { username, password } : { username, password, nickname, email: email.trim(), code: code.trim() }
+      const body = isLogin ? { username, password } : { username, password, nickname, email: email.trim(), code: code.trim(), invite: invite.trim() }
       const d = await api(isLogin ? '/login' : '/register', { method: 'POST', body })
       if (isLogin) {
         if (onLogin) onLogin(d.user)
         const staff = d.user && (d.user.role === 'admin' || d.user.role === 'superadmin')
         nav(destination || (staff ? '/admin' : '/member'), { replace:true })
-      } else { setMsg(t('auth.registerOk')); setPassword(''); setCode('') }
+      } else { setMsg(t('auth.registerOk')); setPassword(''); setCode(''); setInvite('') }
     } catch (err) { setMsg(err.message) } finally { setBusy(false) }
   }
 
@@ -114,7 +117,7 @@ export default function AuthView({ mode, onLogin }) {
           <p className="auth-sub">{!isLogin ? t('auth.registerSub') : destination
             ? t('club.afterLogin', { page: t('folio.' + destinations.get(destination) + '.title') })
             : t('auth.loginSub')}</p>
-          {oauthReady && (
+          {isLogin && oauthReady && (
             <>
               <button type="button" className="auth-oauth" onClick={startOauth}>
                 <span className="auth-oauth-mark" aria-hidden="true">PC</span>
@@ -140,6 +143,9 @@ export default function AuthView({ mode, onLogin }) {
               <>
                 <label>{t('auth.emailLabel')}
                   <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('auth.emailPlaceholder')} autoComplete="email" maxLength="100" required />
+                </label>
+                <label className="invite-field">{t('invites.label')}
+                  <input value={invite} onChange={e => setInvite(e.target.value)} autoComplete="off" spellCheck={false} placeholder={t('invites.placeholder')} required />
                 </label>
                 <div className="field">
                   <label htmlFor="email-code">{t('auth.codeLabel')}</label>
@@ -167,7 +173,7 @@ export default function AuthView({ mode, onLogin }) {
             )}
             <Link to="/#contact">{t('folio.join')} ↗</Link>
           </p>
-          {oauthReady && <p className="auth-note auth-note--foot">{t('auth.oauthNoAccountNote')}</p>}
+          {isLogin && oauthReady && <p className="auth-note auth-note--foot">{t('auth.oauthNoAccountNote')}</p>}
         </div>
       </div>
       <FolioFoot />
